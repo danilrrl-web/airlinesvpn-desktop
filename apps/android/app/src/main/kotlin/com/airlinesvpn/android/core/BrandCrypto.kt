@@ -1,7 +1,7 @@
 package com.airlinesvpn.android.core
 
 import org.bouncycastle.math.ec.rfc8032.Ed25519
-import java.util.Base64
+import org.bouncycastle.util.encoders.Base64 as BcBase64
 
 /**
  * Cryptographic brand-lock & log sanitizer matching AirlinesVPN Desktop (brand-crypto.js).
@@ -78,22 +78,15 @@ object BrandCrypto {
     }
 
     /**
-     * Android API 24-compatible Base64 decoder (works identically in JVM unit tests and Android API 24+).
+     * Pure-JVM RFC 4648 Base64 codec (works identically on Android API 24-35 & JVM unit tests).
      */
     fun decodeBase64(input: String): ByteArray {
-        return try {
-            android.util.Base64.decode(input, android.util.Base64.DEFAULT)
-        } catch (_: Throwable) {
-            Base64.getMimeDecoder().decode(input)
-        }
+        val cleaned = input.filter { !it.isWhitespace() }
+        return BcBase64.decode(cleaned)
     }
 
     fun encodeBase64(bytes: ByteArray): String {
-        return try {
-            android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
-        } catch (_: Throwable) {
-            Base64.getEncoder().encodeToString(bytes)
-        }
+        return BcBase64.toBase64String(bytes)
     }
 
     private val RX_SUB_TOKEN = Regex("""(/sub/)[A-Za-z0-9_=-]{6,}""", RegexOption.IGNORE_CASE)

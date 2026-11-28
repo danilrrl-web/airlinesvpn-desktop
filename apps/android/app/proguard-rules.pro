@@ -4,8 +4,9 @@
 -dontwarn libv2ray.**
 -dontwarn go.**
 
-# Keep RFC 8032 Ed25519 verification classes cleanly
+# Keep RFC 8032 Ed25519 & Base64 classes cleanly
 -keep class org.bouncycastle.math.ec.rfc8032.** { *; }
+-keep class org.bouncycastle.util.encoders.** { *; }
 -dontwarn org.bouncycastle.**
 
 # OkHttp & ZXing
