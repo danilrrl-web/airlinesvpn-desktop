@@ -1,0 +1,105 @@
+{
+  "name": "airlinesvpn-macos",
+  "productName": "AirlinesVPN",
+  "version": "2.1.2",
+  "description": "AirlinesVPN для macOS — быстрый VPN с поддержкой TUN (utun), VLESS Reality, XHTTP LTE и Hysteria2",
+  "main": "main.js",
+  "author": "AirlinesVPN",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac dmg zip --arm64 --x64",
+    "build:arm64": "electron-builder --mac dmg zip --arm64",
+    "build:x64": "electron-builder --mac dmg zip --x64",
+    "build:dir": "electron-builder --mac --dir"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "@electron/fuses": "2.1.3"
+  },
+  "build": {
+    "appId": "com.airlinesvpn.desktop.mac",
+    "productName": "AirlinesVPN",
+    "copyright": "Copyright © 2026 AirlinesVPN",
+    "afterPack": "build/afterPack.js",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "build/icon.png",
+      "build/icon.icns",
+      "build/tray.png",
+      "build/tray@2x.png",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "src/tun-helper.js"
+    ],
+    "extraResources": [
+      {
+        "from": "bin/${arch}",
+        "to": "bin",
+        "filter": [
+          "xray",
+          "tun2socks"
+        ]
+      },
+      {
+        "from": "bin/geo",
+        "to": "bin",
+        "filter": [
+          "geoip.dat",
+          "geosite.dat"
+        ]
+      }
+    ],
+    "protocols": [
+      {
+        "name": "AirlinesVPN",
+        "schemes": [
+          "airlinesvpn"
+        ]
+      }
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "minimumSystemVersion": "12.0.0",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "AirlinesVPN ${version}",
+      "icon": "build/icon.icns",
+      "contents": [
+        { "x": 140, "y": 170 },
+        { "x": 400, "y": 170, "type": "link", "path": "/Applications" }
+      ]
+    }
+  }
+}

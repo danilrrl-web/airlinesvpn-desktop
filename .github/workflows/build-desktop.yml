@@ -1,0 +1,122 @@
+name: Build AirlinesVPN Desktop (macOS + Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_windows:
+        description: 'Also build Windows (.exe)'
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'desktop-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: macOS (.dmg + .zip — Apple Silicon & Intel)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Download & SHA-256 verify official Xray-core, tun2socks & geo databases
+        run: bash apps/macos/scripts/download-bins.sh
+
+      - name: Install locked dependencies & run core security tests
+        working-directory: apps/macos
+        env:
+          CI: 'true'
+        run: |
+          npm ci
+          node test_core.js
+
+      - name: Build macOS DMG & ZIP (arm64 + x64, ad-hoc signed + Electron Fuses)
+        working-directory: apps/macos
+        run: npm run build
+
+      - name: Upload macOS installers artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: AirlinesVPN-macOS
+          path: |
+            apps/macos/dist/*.dmg
+            apps/macos/dist/*.zip
+
+      - name: Publish macOS installers to Public GitHub Release
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#desktop-v}"
+          FILES=(apps/macos/dist/*.dmg apps/macos/dist/*.zip)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" \
+              --title "AirlinesVPN Desktop v${VER} (macOS)" \
+              --notes "Официальная сборка AirlinesVPN Desktop v${VER} для macOS (Apple Silicon M1–M4 и Intel)."
+          fi
+
+  build-windows:
+    name: Windows (NSIS Setup + Portable .exe)
+    if: inputs.build_windows == true
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Download & SHA-256 verify Windows core binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Assert-Sha256($path, $expected) {
+            $actual = (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLowerInvariant()
+            if ($actual -ne $expected.ToLowerInvariant()) { throw "SHA-256 mismatch for $path" }
+          }
+          New-Item -ItemType Directory -Force -Path apps/windows/bin | Out-Null
+          $tmp = New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/avpn-bins"
+          Invoke-WebRequest -Uri "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-windows-64.zip" -OutFile "$tmp/xray.zip"
+          Assert-Sha256 "$tmp/xray.zip" "1262522266337b824f07beb8e1375786b437683b3890105469088f8e17e0a69d"
+          Expand-Archive -Force "$tmp/xray.zip" "$tmp/xray"
+          Copy-Item "$tmp/xray/xray.exe" "apps/windows/bin/xray.exe"
+          Assert-Sha256 "apps/windows/bin/xray.exe" "1ca7a2cf61ba2c5d20b21a80d405b57933939751081cb289f07bd8ddf7cc3185"
+          Invoke-WebRequest -Uri "https://github.com/xjasonlyu/tun2socks/releases/download/v2.7.0/tun2socks-windows-amd64.zip" -OutFile "$tmp/t2s.zip"
+          Assert-Sha256 "$tmp/t2s.zip" "c5d46e9452f6c9cc7c15ab9158d6d6a0169ceecd6bca019ce476b49337d2be43"
+          Expand-Archive -Force "$tmp/t2s.zip" "$tmp/t2s"
+          Copy-Item "$tmp/t2s/tun2socks-windows-amd64.exe" "apps/windows/bin/tun2socks.exe"
+          Assert-Sha256 "apps/windows/bin/tun2socks.exe" "076b3c3d6a372bae3f49f2b415a4105f70c30a3ed3caaed7979390e649892559"
+          Invoke-WebRequest -Uri "https://www.wintun.net/builds/wintun-0.14.1.zip" -OutFile "$tmp/wintun.zip"
+          Assert-Sha256 "$tmp/wintun.zip" "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51"
+          Expand-Archive -Force "$tmp/wintun.zip" "$tmp/wintun"
+          Copy-Item "$tmp/wintun/wintun/bin/amd64/wintun.dll" "apps/windows/bin/wintun.dll"
+          Assert-Sha256 "apps/windows/bin/wintun.dll" "e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce"
+          Invoke-WebRequest -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/download/202611272338/geoip.dat" -OutFile "apps/windows/bin/geoip.dat"
+          Assert-Sha256 "apps/windows/bin/geoip.dat" "e3827bf79d1fbba9bd94a92214909d4b250358356a6c72729848875c8f331579"
+          Invoke-WebRequest -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/download/202611272338/geosite.dat" -OutFile "apps/windows/bin/geosite.dat"
+          Assert-Sha256 "apps/windows/bin/geosite.dat" "f41d3b9cf49cf39c94a8bf90d848dfe61fdf7b2c391090d3ddd62a799498bcd6"
+      - name: Build Windows service, test & package
+        working-directory: apps/windows
+        env:
+          CI: 'true'
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          npm ci
+          npm run build:service
+          node test_core.js
+          npm run build
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: AirlinesVPN-Windows
+          path: |
+            apps/windows/dist/AirlinesVPN-*-Setup.exe
+            apps/windows/dist/AirlinesVPN-*-Portable.exe
