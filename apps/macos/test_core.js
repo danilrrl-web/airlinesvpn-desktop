@@ -9,6 +9,7 @@ const brandCrypto = require('./src/brand-crypto');
 const { Storage } = require('./src/storage');
 const { VpnEngine, splitDomainsAndIps, isValidCustomDns } = require('./src/vpn-engine');
 const macNet = require('./src/mac-net');
+const tunHelperMod = require('./src/tun-helper');
 const updaterMod = require('./src/updater');
 
 async function main() {
@@ -53,6 +54,10 @@ async function main() {
   const daemonOsa = macNet.buildDaemonInstallAppleScript();
   const daemonPlist = macNet.buildDaemonPlistXml({ uid: 501, gid: 20 });
   assert(daemonPlist.includes('<string>501</string>') && daemonPlist.includes('<string>20</string>') && !daemonPlist.includes('>-1<'), 'macOS LaunchDaemon plist invalid uid/gid!');
+  const parsedDaemonArgs = tunHelperMod.parseArgs(['AirlinesVPN', 'tun-helper.js', '--daemon', '--uid', '501', '--gid', '20']);
+  assert.strictEqual(parsedDaemonArgs.daemon, '1');
+  assert.strictEqual(parsedDaemonArgs.uid, '501', 'tun-helper parseArgs MUST NOT swallow --uid after boolean --daemon flag!');
+  assert.strictEqual(parsedDaemonArgs.gid, '20');
   assert(daemonSh.includes('launchctl bootout') && daemonSh.includes('launchctl bootstrap') && daemonSh.includes('pgrep -f'), 'macOS LaunchDaemon installer missing clean wait/bootstrap!');
   assert(adminSh.includes('shasum -a 256 -c -') && adminSh.includes('ditto -xk') && adminSh.includes('Print :CFBundleIdentifier'), 'macOS admin swap script missing verification steps!');
   assert(!osaSrc.includes('awk') && !osaSrc.includes('\\\\'), 'macOS AppleScript must not contain fragile awk/backslash escaping!');

@@ -36,7 +36,15 @@ function parseArgs(argv) {
   const out = {};
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--') && i + 1 < argv.length) out[a.slice(2)] = argv[++i];
+    if (!a.startsWith('--')) continue;
+    const eq = a.indexOf('=');
+    if (eq !== -1) {
+      out[a.slice(2, eq)] = a.slice(eq + 1);
+    } else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) {
+      out[a.slice(2)] = argv[++i];
+    } else {
+      out[a.slice(2)] = '1';
+    }
   }
   return out;
 }
@@ -526,3 +534,5 @@ function main() {
 }
 
 if (require.main === module) main();
+
+module.exports = { parseArgs };
