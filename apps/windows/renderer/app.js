@@ -1116,8 +1116,9 @@
       state.settings.selectedRemark = res.selectedRemark;
       showAlert(''); // Clear any previous tamper/error banner once re-authenticated cleanly!
       renderScreenMode();
-      window.avpn.pingRoutes(state.sub.profiles.slice(0, 8).map((p) => p.remark)).then((p) => {
+      window.avpn.urlTestRoutes(state.sub.profiles.map((p) => p.remark)).then((p) => {
         Object.assign(state.pings, p);
+        state.pingMode = 'url';
         renderRoutes();
         renderFlightStrip();
       }).catch(() => {});
@@ -1399,8 +1400,7 @@
     }
   }
   document.getElementById('btnQuickUrlTest').addEventListener('click', function () {
-    const list = ((state.sub && state.sub.profiles) || []).slice(0, 10).map((p) => p.remark);
-    runUrlTest(this, list, false);
+    runUrlTest(this, null, false);
   });
   document.getElementById('btnUrlTestAll').addEventListener('click', function () { runUrlTest(this, null, false); });
   document.getElementById('btnAutoFastest').addEventListener('click', function () { runUrlTest(this, null, true); });
@@ -1772,8 +1772,9 @@
     if (boot.update) renderUpdateState(boot.update);
 
     if (state.sub && state.sub.profiles && state.sub.profiles.length) {
-      window.avpn.pingRoutes(state.sub.profiles.slice(0, 8).map((p) => p.remark)).then((p) => {
+      window.avpn.urlTestRoutes(state.sub.profiles.map((p) => p.remark)).then((p) => {
         Object.assign(state.pings, p);
+        state.pingMode = 'url';
         renderRoutes();
         renderFlightStrip();
       }).catch(() => {});

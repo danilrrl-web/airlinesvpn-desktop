@@ -692,6 +692,38 @@ class VpnEngine extends EventEmitter {
         }
       }
       await Promise.all(Array.from({ length: Math.min(6, mapping.length) }, worker));
+
+      // Compute honest real RTT for balancer profiles (Автовыбор / Автовыбор LTE / Gemini) from their measured member endpoints
+      const hostBest = new Map();
+      for (const p of testable) {
+        const ms = results[p.remark];
+        if (typeof ms !== 'number' || ms <= 0) continue;
+        for (const ep of p.endpoints || []) {
+          if (ep && ep.host) {
+            const prev = hostBest.get(ep.host);
+            if (!prev || ms < prev) hostBest.set(ep.host, ms);
+          }
+        }
+      }
+      for (const b of (profiles || []).filter((p) => p && !p.isStub && p.isBalancer)) {
+        let best = Infinity;
+        for (const ep of b.endpoints || []) {
+          const m = ep && ep.host ? hostBest.get(ep.host) : null;
+          if (typeof m === 'number' && m > 0 && m < best) best = m;
+        }
+        if (!Number.isFinite(best)) {
+          const wantLte = b.geoCode === 'LTE' || /lte|мобильн|обход/i.test(b.remark || '');
+          for (const p of testable) {
+            const ms = results[p.remark];
+            if (typeof ms !== 'number' || ms <= 0) continue;
+            const isLte = p.category === 'lte' || p.geoCode === 'LTE';
+            if ((wantLte && isLte) || (!wantLte && !isLte)) {
+              if (ms < best) best = ms;
+            }
+          }
+        }
+        if (Number.isFinite(best)) results[b.remark] = best;
+      }
     } catch (_) {
       // fallback cleanly
     } finally {
