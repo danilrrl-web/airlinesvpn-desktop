@@ -81,6 +81,45 @@ jobs:
           [ ! -e "$TEST_DIR/Apps/AirlinesVPN.app/Contents/old.txt" ]
           sudo rm -rf "$TEST_DIR"
 
+          # Real macOS LaunchDaemon end-to-end test (bootstrap -> non-root uid ping -> re-install over live daemon -> ping)!
+          sudo rm -rf /Applications/AirlinesVPN.app
+          sudo cp -R "$APP" /Applications/AirlinesVPN.app
+          MY_UID="$(id -u)"
+          MY_GID="$(id -g)"
+          DAEMON_SH_B64="$(node -e "console.log(Buffer.from(require('./src/mac-net').buildDaemonInstallShellScript(), 'utf8').toString('base64'))")"
+          PLIST_B64="$(node -e "console.log(Buffer.from(require('./src/mac-net').buildDaemonPlistXml({uid: Number(process.argv[1]), gid: Number(process.argv[2])}), 'utf8').toString('base64'))" "$MY_UID" "$MY_GID")"
+          PLIST_PATH="/Library/LaunchDaemons/com.airlinesvpn.tunhelper.plist"
+
+          for pass in 1 2; do
+            echo "--- LaunchDaemon install pass $pass (uid=$MY_UID gid=$MY_GID) ---"
+            /bin/echo "$DAEMON_SH_B64" | /usr/bin/base64 -D | sudo /bin/sh -s -- "$PLIST_B64" "$PLIST_PATH"
+            node -e "
+              const { TunHelperClient } = require('./src/mac-net');
+              (async () => {
+                const c = new TunHelperClient('/Applications/AirlinesVPN.app/Contents/Resources/app.asar.unpacked/src/tun-helper.js');
+                const deadline = Date.now() + 9000;
+                while (Date.now() < deadline) {
+                  const res = await c.ping();
+                  if (res && res.pid) {
+                    console.log('LAUNCHDAEMON_PING_OK pass=$pass pid=' + res.pid);
+                    process.exit(0);
+                  }
+                  await new Promise((r) => setTimeout(r, 200));
+                }
+                console.error('LAUNCHDAEMON_PING_TIMEOUT pass=$pass');
+                process.exit(1);
+              })();
+            " || {
+              echo "=== daemon.err.log ==="; sudo cat /var/run/airlinesvpn/daemon.err.log 2>/dev/null || true
+              echo "=== daemon.out.log ==="; sudo cat /var/run/airlinesvpn/daemon.out.log 2>/dev/null || true
+              echo "=== ls /var/run/airlinesvpn ==="; sudo ls -la /var/run/airlinesvpn 2>/dev/null || true
+              echo "=== launchctl print ==="; sudo launchctl print system/com.airlinesvpn.tunhelper 2>&1 || true
+              exit 1
+            }
+          done
+          sudo launchctl bootout system/com.airlinesvpn.tunhelper 2>/dev/null || true
+          sudo rm -rf "$PLIST_PATH" /Applications/AirlinesVPN.app /var/run/airlinesvpn
+
       - name: Upload macOS installers artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

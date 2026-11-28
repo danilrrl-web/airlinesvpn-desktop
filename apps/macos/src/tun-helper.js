@@ -83,12 +83,12 @@ function resolveBundledTun2Socks() {
 }
 
 function runSync(bin, args, input = undefined) {
-  return execFileSync(bin, args, { encoding: 'utf8', timeout: 8000, input }).trim();
+  return execFileSync(bin, args, { encoding: 'utf8', timeout: 8000, input, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
 }
 
 function trySync(bin, args, input = undefined) {
   try {
-    return execFileSync(bin, args, { encoding: 'utf8', timeout: 5000, input }).trim();
+    return execFileSync(bin, args, { encoding: 'utf8', timeout: 5000, input, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
   } catch (_) {
     return null;
   }
@@ -394,6 +394,8 @@ function main() {
     }
   }
 
+  let sockIno = 0;
+
   function cleanupAndExit(code = 0) {
     disablePfKillSwitch();
     killSwitchEngaged = false;
@@ -401,7 +403,12 @@ function main() {
       .catch(() => {})
       .finally(() => {
         try { server.close(); } catch (_) {}
-        try { fs.unlinkSync(sockPath); } catch (_) {}
+        try {
+          if (sockIno > 0 && fs.existsSync(sockPath)) {
+            const cur = fs.lstatSync(sockPath);
+            if (cur.ino === sockIno) fs.unlinkSync(sockPath);
+          }
+        } catch (_) {}
         process.exit(code);
       });
   }
@@ -472,15 +479,30 @@ function main() {
     });
   });
 
+  server.on('error', (err) => {
+    process.stderr.write(`Socket server error: ${err.message}\n`);
+    cleanupAndExit(1);
+  });
+
   server.listen(sockPath, () => {
     try {
       // Safe inside root-owned RUN_DIR: unprivileged user cannot unlink or symlink here!
       fs.chmodSync(sockPath, 0o600);
       if (uid > 0) fs.chownSync(sockPath, uid, gid);
+      sockIno = fs.lstatSync(sockPath).ino;
+      process.stdout.write(`TUN_HELPER_READY pid=${process.pid} uid=${uid} gid=${gid} sock=${sockPath}\n`);
     } catch (err) {
       process.stderr.write(`Socket chmod/chown failed: ${err.message}\n`);
       cleanupAndExit(1);
     }
+  });
+
+  process.on('uncaughtException', (err) => {
+    process.stderr.write(`Uncaught exception: ${(err && err.stack) || err}\n`);
+    cleanupAndExit(1);
+  });
+  process.on('unhandledRejection', (err) => {
+    process.stderr.write(`Unhandled rejection: ${(err && err.stack) || err}\n`);
   });
 
   // Dead-man's switch: if Electron dies/Force-Quits, immediately tear down utun, pf killswitch & restore DNS!

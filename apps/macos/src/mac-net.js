@@ -223,6 +223,103 @@ const DAEMON_PLIST = `/Library/LaunchDaemons/${DAEMON_LABEL}.plist`;
 const DAEMON_SOCK = path.join(RUN_DIR, 'daemon.sock');
 const DAEMON_TOK = path.join(RUN_DIR, 'daemon.tok');
 
+function buildDaemonPlistXml({ uid, gid }) {
+  const safeUid = Number.isInteger(uid) && uid >= 0 ? uid : 0;
+  const safeGid = Number.isInteger(gid) && gid >= 0 ? gid : 20;
+  const appExec = '/Applications/AirlinesVPN.app/Contents/MacOS/AirlinesVPN';
+  const appHelper = '/Applications/AirlinesVPN.app/Contents/Resources/app.asar.unpacked/src/tun-helper.js';
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+    '<plist version="1.0"><dict>',
+    `<key>Label</key><string>${DAEMON_LABEL}</string>`,
+    '<key>EnvironmentVariables</key><dict><key>ELECTRON_RUN_AS_NODE</key><string>1</string></dict>',
+    '<key>ProgramArguments</key><array>',
+    `<string>${appExec}</string>`,
+    `<string>${appHelper}</string>`,
+    '<string>--daemon</string>',
+    '<string>--uid</string>',
+    `<string>${safeUid}</string>`,
+    '<string>--gid</string>',
+    `<string>${safeGid}</string>`,
+    '</array>',
+    '<key>StandardErrorPath</key><string>/var/run/airlinesvpn/daemon.err.log</string>',
+    '<key>StandardOutPath</key><string>/var/run/airlinesvpn/daemon.out.log</string>',
+    '<key>RunAtLoad</key><true/>',
+    '<key>KeepAlive</key><true/>',
+    '</dict></plist>',
+    '',
+  ].join('\n');
+}
+
+function buildDaemonInstallShellScript() {
+  return [
+    'set -eu',
+    'umask 022',
+    'PLIST_B64="$1"',
+    'PLIST_PATH="$2"',
+    `LABEL="${DAEMON_LABEL}"`,
+    'APP="/Applications/AirlinesVPN.app"',
+    `RUN_DIR="${RUN_DIR}"`,
+    '/bin/mkdir -p "$RUN_DIR"',
+    '/usr/sbin/chown root:wheel "$RUN_DIR"',
+    '/bin/chmod 755 "$RUN_DIR"',
+    '/bin/launchctl bootout "system/$LABEL" >/dev/null 2>&1 || true',
+    'i=0',
+    'while [ "$i" -lt 15 ]; do',
+    '  if ! /usr/bin/pgrep -f "tun-helper.js --daemon" >/dev/null 2>&1; then',
+    '    break',
+    '  fi',
+    '  /bin/sleep 0.2',
+    '  i=$((i + 1))',
+    'done',
+    '/usr/bin/pkill -9 -f "tun-helper.js --daemon" >/dev/null 2>&1 || true',
+    '/bin/rm -f "$RUN_DIR/daemon.sock" "$RUN_DIR/daemon.tok" "$RUN_DIR/daemon.err.log" "$RUN_DIR/daemon.out.log"',
+    '/usr/bin/xattr -dr com.apple.quarantine "$APP" >/dev/null 2>&1 || true',
+    '/usr/sbin/chown -R root:wheel "$APP"',
+    '/bin/chmod -R go-w "$APP"',
+    'TMP_PLIST="${PLIST_PATH}.tmp.$$"',
+    '/bin/echo "$PLIST_B64" | /usr/bin/base64 -D > "$TMP_PLIST"',
+    '/usr/sbin/chown root:wheel "$TMP_PLIST"',
+    '/bin/chmod 644 "$TMP_PLIST"',
+    '/bin/mv -f "$TMP_PLIST" "$PLIST_PATH"',
+    '/bin/launchctl enable "system/$LABEL" >/dev/null 2>&1 || true',
+    'BOOT_OK=0',
+    'for attempt in 1 2 3 4; do',
+    '  if /bin/launchctl bootstrap system "$PLIST_PATH" >/dev/null 2>&1; then',
+    '    BOOT_OK=1',
+    '    break',
+    '  fi',
+    '  if /bin/launchctl print "system/$LABEL" >/dev/null 2>&1; then',
+    '    if /bin/launchctl kickstart -kp "system/$LABEL" >/dev/null 2>&1; then',
+    '      BOOT_OK=1',
+    '      break',
+    '    fi',
+    '  fi',
+    '  /bin/sleep 0.4',
+    'done',
+    'if [ "$BOOT_OK" != "1" ]; then',
+    '  /bin/launchctl bootstrap system "$PLIST_PATH" >>"$RUN_DIR/daemon.err.log" 2>&1 || true',
+    '  /bin/launchctl kickstart -kp "system/$LABEL" >>"$RUN_DIR/daemon.err.log" 2>&1 || true',
+    'fi',
+    '',
+  ].join('\n');
+}
+
+function buildDaemonInstallAppleScript() {
+  return [
+    'on run argv',
+    '  set scriptB64 to item 1 of argv',
+    '  set plistB64 to quoted form of (item 2 of argv)',
+    '  set plistPath to quoted form of (item 3 of argv)',
+    '  set promptMsg to item 4 of argv',
+    '  set cmd to "/bin/echo " & quoted form of scriptB64 & " | /usr/bin/base64 -D | /bin/sh -s -- " & plistB64 & " " & plistPath',
+    '  do shell script cmd with administrator privileges with prompt promptMsg',
+    'end run',
+    '',
+  ].join('\n');
+}
+
 class TunHelperClient {
   constructor(helperScriptPath) {
     this.helperScriptPath = helperScriptPath;
@@ -314,59 +411,40 @@ class TunHelperClient {
 
     if (isInstalledInApps) {
       // Permanent LaunchDaemon install: 1 Touch ID ONCE -> ZERO password prompts forever!
-      const appExec = '/Applications/AirlinesVPN.app/Contents/MacOS/AirlinesVPN';
-      const appHelper = '/Applications/AirlinesVPN.app/Contents/Resources/app.asar.unpacked/src/tun-helper.js';
-      const plistXml = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
-        '<plist version="1.0"><dict>',
-        `<key>Label</key><string>${DAEMON_LABEL}</string>`,
-        '<key>EnvironmentVariables</key><dict><key>ELECTRON_RUN_AS_NODE</key><string>1</string></dict>',
-        '<key>ProgramArguments</key><array>',
-        `<string>${appExec}</string>`,
-        `<string>${appHelper}</string>`,
-        '<string>--daemon</string>',
-        '<string>--uid</string>',
-        `<string>${safeUid}</string>`,
-        '<string>--gid</string>',
-        `<string>${safeGid}</string>`,
-        '</array>',
-        '<key>StandardErrorPath</key><string>/var/run/airlinesvpn/daemon.err.log</string>',
-        '<key>StandardOutPath</key><string>/var/run/airlinesvpn/daemon.out.log</string>',
-        '<key>RunAtLoad</key><true/>',
-        '<key>KeepAlive</key><true/>',
-        '</dict></plist>',
-        '',
-      ].join('\n');
-
+      const plistXml = buildDaemonPlistXml({ uid: safeUid, gid: safeGid });
+      const scriptB64 = Buffer.from(buildDaemonInstallShellScript(), 'utf8').toString('base64');
+      const plistB64 = Buffer.from(plistXml, 'utf8').toString('base64');
+      const osaSrc = buildDaemonInstallAppleScript();
       const promptText = 'AirlinesVPN установит защищённую фоновую службу TUN 1 раз — больше пароль запрашиваться не будет';
 
       try {
-        await runCmd(
-          '/usr/bin/osascript',
-          [
-            '-e', 'on run argv',
-            '-e', 'set plistData to quoted form of (item 1 of argv)',
-            '-e', 'set plistPath to quoted form of (item 2 of argv)',
-            '-e', 'set promptMsg to item 3 of argv',
-            '-e', 'do shell script "/bin/mkdir -p /var/run/airlinesvpn && /bin/chmod 755 /var/run/airlinesvpn && /usr/bin/xattr -dr com.apple.quarantine /Applications/AirlinesVPN.app >/dev/null 2>&1 || true; /bin/launchctl bootout system/com.airlinesvpn.tunhelper >/dev/null 2>&1 || true; /bin/sleep 0.4; /usr/sbin/chown -R root:wheel /Applications/AirlinesVPN.app && /bin/chmod -R go-w /Applications/AirlinesVPN.app && printf %s " & plistData & " > " & plistPath & " && /usr/sbin/chown root:wheel " & plistPath & " && /bin/chmod 644 " & plistPath & " && /bin/launchctl enable system/com.airlinesvpn.tunhelper >/dev/null 2>&1 || true; /bin/launchctl bootstrap system " & plistPath & " || /bin/launchctl kickstart -kp system/com.airlinesvpn.tunhelper" with administrator privileges with prompt promptMsg',
-            '-e', 'end run',
-            '--', plistXml, DAEMON_PLIST, promptText,
-          ],
-          120000
-        );
+        await new Promise((resolve, reject) => {
+          const child = execFile(
+            '/usr/bin/osascript',
+            ['-', scriptB64, plistB64, DAEMON_PLIST, promptText],
+            { timeout: 120000, encoding: 'utf8' },
+            (err, stdout, stderr) => {
+              if (err) return reject(new Error((stderr || stdout || err.message || '').trim()));
+              resolve((stdout || '').trim());
+            }
+          );
+          child.stdin.end(osaSrc, 'utf8');
+        });
       } catch (_) {
         throw new Error('NEED_ADMIN: Установка фоновой службы TUN отменена. Попробуйте ещё раз или выберите «Системный прокси».');
       }
 
-      const deadline = Date.now() + 7500;
+      const deadline = Date.now() + 9000;
       while (Date.now() < deadline) {
         if (await this.isRunning()) return true;
         await new Promise((r) => setTimeout(r, 150));
       }
 
       let daemonErr = '';
-      try { daemonErr = fs.readFileSync('/var/run/airlinesvpn/daemon.err.log', 'utf8').trim().slice(-240); } catch (_) {}
+      try { daemonErr = fs.readFileSync('/var/run/airlinesvpn/daemon.err.log', 'utf8').trim().slice(-320); } catch (_) {}
+      if (!daemonErr) {
+        try { daemonErr = fs.readFileSync('/var/run/airlinesvpn/daemon.out.log', 'utf8').trim().slice(-240); } catch (_) {}
+      }
       throw new Error(`Фоновая служба TUN macOS не ответила после установки.${daemonErr ? ` (${daemonErr})` : ''}`);
     }
 
@@ -489,6 +567,9 @@ module.exports = {
   clearSystemProxy,
   clearSystemProxySync,
   TunHelperClient,
+  buildDaemonPlistXml,
+  buildDaemonInstallShellScript,
+  buildDaemonInstallAppleScript,
   killProcessTree,
   killProcessTreeSync,
   runDiagnostics,

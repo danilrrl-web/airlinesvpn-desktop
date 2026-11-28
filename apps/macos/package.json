@@ -1,7 +1,7 @@
 {
   "name": "airlinesvpn-macos",
   "productName": "AirlinesVPN",
-  "version": "2.1.5",
+  "version": "2.1.6",
   "description": "AirlinesVPN для macOS — быстрый VPN с поддержкой TUN (utun), VLESS Reality, XHTTP LTE и Hysteria2",
   "main": "main.js",
   "author": "AirlinesVPN",

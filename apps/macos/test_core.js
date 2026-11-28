@@ -8,6 +8,7 @@ const subMod = require('./src/subscription');
 const brandCrypto = require('./src/brand-crypto');
 const { Storage } = require('./src/storage');
 const { VpnEngine, splitDomainsAndIps, isValidCustomDns } = require('./src/vpn-engine');
+const macNet = require('./src/mac-net');
 const updaterMod = require('./src/updater');
 
 async function main() {
@@ -48,19 +49,28 @@ async function main() {
   const adminSh = updaterMod.buildAdminInstallShellScript();
   const osaSrc = updaterMod.buildAdminInstallAppleScript();
   const swapSh = updaterMod.buildSwapScript();
+  const daemonSh = macNet.buildDaemonInstallShellScript();
+  const daemonOsa = macNet.buildDaemonInstallAppleScript();
+  const daemonPlist = macNet.buildDaemonPlistXml({ uid: 501, gid: 20 });
+  assert(daemonPlist.includes('<string>501</string>') && daemonPlist.includes('<string>20</string>') && !daemonPlist.includes('>-1<'), 'macOS LaunchDaemon plist invalid uid/gid!');
+  assert(daemonSh.includes('launchctl bootout') && daemonSh.includes('launchctl bootstrap') && daemonSh.includes('pgrep -f'), 'macOS LaunchDaemon installer missing clean wait/bootstrap!');
   assert(adminSh.includes('shasum -a 256 -c -') && adminSh.includes('ditto -xk') && adminSh.includes('Print :CFBundleIdentifier'), 'macOS admin swap script missing verification steps!');
   assert(!osaSrc.includes('awk') && !osaSrc.includes('\\\\'), 'macOS AppleScript must not contain fragile awk/backslash escaping!');
   assert(swapSh.includes('base64 -D') && swapSh.includes('osascript -'), 'macOS swap script must pipe Base64 AppleScript safely!');
   if (process.platform === 'darwin') {
     const osaTmp = path.join(__dirname, 'runtime-osa-check.scpt');
+    const osaTmp2 = path.join(__dirname, 'runtime-daemon-osa-check.scpt');
     try {
       execFileSync('/usr/bin/osacompile', ['-o', osaTmp], { input: osaSrc, encoding: 'utf8' });
+      execFileSync('/usr/bin/osacompile', ['-o', osaTmp2], { input: daemonOsa, encoding: 'utf8' });
       execFileSync('/bin/sh', ['-n'], { input: adminSh, encoding: 'utf8' });
       execFileSync('/bin/sh', ['-n'], { input: swapSh, encoding: 'utf8' });
+      execFileSync('/bin/sh', ['-n'], { input: daemonSh, encoding: 'utf8' });
     } finally {
       try { fs.rmSync(osaTmp, { force: true }); } catch (_) {}
+      try { fs.rmSync(osaTmp2, { force: true }); } catch (_) {}
     }
-    console.log('  macOS osacompile + sh -n syntax check: OK');
+    console.log('  macOS osacompile + sh -n syntax check (updater + LaunchDaemon): OK');
   }
   let badManThrew = false;
   try {
