@@ -1,0 +1,90 @@
+name: Build AirlinesVPN Android APK
+
+on:
+  push:
+    tags:
+      - 'android-v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. android-v1.0.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Download pinned Xray AAR and Russia geo databases
+        run: bash apps/android/scripts/download-deps.sh
+
+      - name: Run Kotlin JUnit unit tests
+        working-directory: apps/android
+        run: gradle testReleaseUnitTest --stacktrace
+
+      - name: Build release APKs (arm64-v8a + universal)
+        working-directory: apps/android
+        run: gradle assembleRelease --stacktrace
+
+      - name: Prepare zipaligned release artifacts
+        run: |
+          VER="$(grep -E 'versionName\s*=' apps/android/app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          echo "APP_VER=${VER}" >> "$GITHUB_ENV"
+          mkdir -p dist-android
+          ZIPALIGN="${ANDROID_HOME}/build-tools/35.0.0/zipalign"
+          ls -la apps/android/app/build/outputs/apk/release/
+
+          ARM_IN="apps/android/app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk"
+          UNI_IN="apps/android/app/build/outputs/apk/release/app-universal-release-unsigned.apk"
+
+          "${ZIPALIGN}" -f -p 4 "${ARM_IN}" "dist-android/AirlinesVPN-${VER}-arm64-unsigned.apk"
+          "${ZIPALIGN}" -f -p 4 "${UNI_IN}" "dist-android/AirlinesVPN-${VER}-universal-unsigned.apk"
+          "${ZIPALIGN}" -c -p 4 "dist-android/AirlinesVPN-${VER}-arm64-unsigned.apk"
+          "${ZIPALIGN}" -c -p 4 "dist-android/AirlinesVPN-${VER}-universal-unsigned.apk"
+
+          cd dist-android
+          sha256sum *.apk > SHA256SUMS-android.txt
+          ls -lh
+          cat SHA256SUMS-android.txt
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: airlinesvpn-android-${{ env.APP_VER }}
+          path: dist-android/*
+
+      - name: Publish unsigned APKs to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/android-v') || inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
+          name: AirlinesVPN Android v${{ env.APP_VER }}
+          body: |
+            Unsigned zipaligned Android APK build artifacts for AirlinesVPN v${{ env.APP_VER }} (Xray-core v26.11.9).
+            Signed release APKs and Ed25519 manifest are published at https://dl.airlinesvpn.com/android/.
+          files: |
+            dist-android/AirlinesVPN-${{ env.APP_VER }}-arm64-unsigned.apk
+            dist-android/AirlinesVPN-${{ env.APP_VER }}-universal-unsigned.apk
+            dist-android/SHA256SUMS-android.txt
