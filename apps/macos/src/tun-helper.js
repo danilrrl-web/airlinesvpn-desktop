@@ -41,10 +41,27 @@ function parseArgs(argv) {
   return out;
 }
 
-function verifyBinaryFile(filePath, expectedSha256) {
+function verifyBinaryFile(filePath, expectedSha256, isPackaged = false) {
   const st = fs.lstatSync(filePath);
   if (!st.isFile() || st.isSymbolicLink()) {
     throw new Error('Бинарник tun2socks повреждён или является символической ссылкой');
+  }
+  if (isPackaged) {
+    // electron-builder ad-hoc signs Mach-O binaries inside .app (changing raw download SHA-256).
+    // Verify genuine Mach-O signature via Apple codesign + root-only ownership when running as LaunchDaemon!
+    if (typeof process.getuid === 'function' && process.getuid() === 0 && filePath.startsWith('/Applications/AirlinesVPN.app/')) {
+      if (st.uid !== 0 || (st.mode & 0o022) !== 0) {
+        throw new Error('Нарушены права доступа на tun2socks внутри /Applications/AirlinesVPN.app');
+      }
+    }
+    if (process.platform === 'darwin') {
+      try {
+        execFileSync('/usr/bin/codesign', ['--verify', '--strict', filePath], { stdio: 'ignore', timeout: 5000 });
+      } catch (_) {
+        throw new Error('Проверка подписи Mach-O (codesign) для tun2socks не пройдена');
+      }
+    }
+    return filePath;
   }
   if (expectedSha256) {
     const actual = crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
@@ -59,9 +76,9 @@ function resolveBundledTun2Socks() {
   const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
   const expected = PINNED_TUN2SOCKS_SHA256[arch];
   const packagedPath = path.resolve(__dirname, '..', '..', 'bin', 'tun2socks');
-  if (fs.existsSync(packagedPath)) return verifyBinaryFile(packagedPath, expected);
+  if (fs.existsSync(packagedPath)) return verifyBinaryFile(packagedPath, expected, true);
   const devPath = path.resolve(__dirname, '..', 'bin', arch, 'tun2socks');
-  if (fs.existsSync(devPath)) return verifyBinaryFile(devPath, expected);
+  if (fs.existsSync(devPath)) return verifyBinaryFile(devPath, expected, false);
   throw new Error('Не найден встроенный бинарник tun2socks внутри пакета AirlinesVPN');
 }
 
@@ -161,7 +178,8 @@ function main() {
   const args = parseArgs(process.argv);
   if (process.argv.includes('--selftest')) {
     const bin = resolveBundledTun2Socks();
-    process.stdout.write(`TUN_HELPER_SELFTEST_OK ${bin}\n`);
+    const ver = trySync(bin, ['-version']) || '';
+    process.stdout.write(`TUN_HELPER_SELFTEST_OK ${bin} ${ver}\n`);
     process.exit(0);
   }
   const daemonMode = process.argv.includes('--daemon');
