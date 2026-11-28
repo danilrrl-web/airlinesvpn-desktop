@@ -36,9 +36,33 @@ jobs:
           npm ci
           node test_core.js
 
+      - name: Generate native macOS icon.icns from centered 1024px squircle
+        working-directory: apps/macos/build
+        run: |
+          set -euo pipefail
+          rm -rf icon.iconset
+          mkdir -p icon.iconset
+          for sz in 16 32 128 256 512; do
+            sips -z $sz $sz icon.png --out icon.iconset/icon_${sz}x${sz}.png >/dev/null
+            sz2=$((sz * 2))
+            sips -z $sz2 $sz2 icon.png --out icon.iconset/icon_${sz}x${sz}@2x.png >/dev/null
+          done
+          iconutil -c icns icon.iconset -o icon.icns
+          rm -rf icon.iconset
+          ls -lh icon.icns
+
       - name: Build macOS DMG & ZIP (arm64 + x64, ad-hoc signed + Electron Fuses)
         working-directory: apps/macos
         run: npm run build
+
+      - name: Smoke-test packaged macOS TUN helper (ELECTRON_RUN_AS_NODE=1 + SHA-256 tun2socks)
+        working-directory: apps/macos
+        run: |
+          set -euo pipefail
+          APP="dist/mac-arm64/AirlinesVPN.app"
+          OUT="$(ELECTRON_RUN_AS_NODE=1 "$APP/Contents/MacOS/AirlinesVPN" "$APP/Contents/Resources/app.asar.unpacked/src/tun-helper.js" --selftest)"
+          echo "$OUT"
+          echo "$OUT" | grep -q "TUN_HELPER_SELFTEST_OK"
 
       - name: Upload macOS installers artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

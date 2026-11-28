@@ -307,17 +307,15 @@ class TunHelperClient {
     if (await this.isRunning()) return true;
 
     const uid = typeof process.getuid === 'function' ? process.getuid() : 0;
+    const gid = typeof process.getgid === 'function' ? process.getgid() : 20;
+    const safeUid = Number.isInteger(uid) && uid >= 0 ? uid : 0;
+    const safeGid = Number.isInteger(gid) && gid >= 0 ? gid : 20;
     const isInstalledInApps = process.execPath.startsWith('/Applications/AirlinesVPN.app/');
 
     if (isInstalledInApps) {
       // Permanent LaunchDaemon install: 1 Touch ID ONCE -> ZERO password prompts forever!
-      // Security invariants:
-      // 1. Constant paths inside /Applications/AirlinesVPN.app (never dynamic user-controlled paths).
-      // 2. Plist passed directly via osascript argv (ZERO $TMPDIR write -> closes tmpPlist TOCTOU!).
-      // 3. chown -R root:wheel + chmod -R go-w on /Applications/AirlinesVPN.app -> closes user-writable .app Root LPE!
       const appExec = '/Applications/AirlinesVPN.app/Contents/MacOS/AirlinesVPN';
       const appHelper = '/Applications/AirlinesVPN.app/Contents/Resources/app.asar.unpacked/src/tun-helper.js';
-      const safeUid = Number.isInteger(uid) && uid >= 0 ? uid : 0;
       const plistXml = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
@@ -330,7 +328,11 @@ class TunHelperClient {
         '<string>--daemon</string>',
         '<string>--uid</string>',
         `<string>${safeUid}</string>`,
+        '<string>--gid</string>',
+        `<string>${safeGid}</string>`,
         '</array>',
+        '<key>StandardErrorPath</key><string>/var/run/airlinesvpn/daemon.err.log</string>',
+        '<key>StandardOutPath</key><string>/var/run/airlinesvpn/daemon.out.log</string>',
         '<key>RunAtLoad</key><true/>',
         '<key>KeepAlive</key><true/>',
         '</dict></plist>',
@@ -347,7 +349,7 @@ class TunHelperClient {
             '-e', 'set plistData to quoted form of (item 1 of argv)',
             '-e', 'set plistPath to quoted form of (item 2 of argv)',
             '-e', 'set promptMsg to item 3 of argv',
-            '-e', 'do shell script "/bin/launchctl bootout system/com.airlinesvpn.tunhelper >/dev/null 2>&1 || true; /usr/sbin/chown -R root:wheel /Applications/AirlinesVPN.app && /bin/chmod -R go-w /Applications/AirlinesVPN.app && printf %s " & plistData & " > " & plistPath & " && /usr/sbin/chown root:wheel " & plistPath & " && /bin/chmod 644 " & plistPath & " && /bin/launchctl bootstrap system " & plistPath with administrator privileges with prompt promptMsg',
+            '-e', 'do shell script "/bin/mkdir -p /var/run/airlinesvpn && /bin/chmod 755 /var/run/airlinesvpn && /usr/bin/xattr -dr com.apple.quarantine /Applications/AirlinesVPN.app >/dev/null 2>&1 || true; /bin/launchctl bootout system/com.airlinesvpn.tunhelper >/dev/null 2>&1 || true; /bin/sleep 0.4; /usr/sbin/chown -R root:wheel /Applications/AirlinesVPN.app && /bin/chmod -R go-w /Applications/AirlinesVPN.app && printf %s " & plistData & " > " & plistPath & " && /usr/sbin/chown root:wheel " & plistPath & " && /bin/chmod 644 " & plistPath & " && /bin/launchctl enable system/com.airlinesvpn.tunhelper >/dev/null 2>&1 || true; /bin/launchctl bootstrap system " & plistPath & " || /bin/launchctl kickstart -kp system/com.airlinesvpn.tunhelper" with administrator privileges with prompt promptMsg',
             '-e', 'end run',
             '--', plistXml, DAEMON_PLIST, promptText,
           ],
@@ -357,12 +359,15 @@ class TunHelperClient {
         throw new Error('NEED_ADMIN: Установка фоновой службы TUN отменена. Попробуйте ещё раз или выберите «Системный прокси».');
       }
 
-      const deadline = Date.now() + 7000;
+      const deadline = Date.now() + 7500;
       while (Date.now() < deadline) {
         if (await this.isRunning()) return true;
         await new Promise((r) => setTimeout(r, 150));
       }
-      throw new Error('Фоновая служба TUN macOS не ответила после установки.');
+
+      let daemonErr = '';
+      try { daemonErr = fs.readFileSync('/var/run/airlinesvpn/daemon.err.log', 'utf8').trim().slice(-240); } catch (_) {}
+      throw new Error(`Фоновая служба TUN macOS не ответила после установки.${daemonErr ? ` (${daemonErr})` : ''}`);
     }
 
     // Fallback per-session helper when running outside /Applications (e.g. Downloads / dev)
@@ -378,7 +383,8 @@ class TunHelperClient {
       shQuote(this.helperScriptPath),
       '--token-file', shQuote(tokenFile),
       '--parent-pid', String(process.pid),
-      '--uid', String(uid),
+      '--uid', String(safeUid),
+      '--gid', String(safeGid),
       '</dev/null >/dev/null 2>&1 &',
     ].join(' ');
     const promptText = 'AirlinesVPN запрашивает разрешение на создание системного TUN-интерфейса (utun)';

@@ -159,10 +159,16 @@ function main() {
   process.on('SIGHUP', () => {});
 
   const args = parseArgs(process.argv);
+  if (process.argv.includes('--selftest')) {
+    const bin = resolveBundledTun2Socks();
+    process.stdout.write(`TUN_HELPER_SELFTEST_OK ${bin}\n`);
+    process.exit(0);
+  }
   const daemonMode = process.argv.includes('--daemon');
   const tokenFile = args['token-file'];
   const parentPid = Number(args['parent-pid'] || 0);
   const uid = Number(args.uid || 0);
+  const gid = Number.isInteger(Number(args.gid)) && Number(args.gid) >= 0 ? Number(args.gid) : 20;
 
   // Create ROOT-OWNED /var/run/airlinesvpn/ (0o755, root:wheel) -> ZERO TOCTOU symlink race!
   fs.mkdirSync(RUN_DIR, { recursive: true, mode: 0o755 });
@@ -182,7 +188,7 @@ function main() {
     try { fs.unlinkSync(daemonTokFile); } catch (_) {}
     fs.writeFileSync(daemonTokFile, token + '\n', { encoding: 'utf8', mode: 0o600 });
     fs.chmodSync(daemonTokFile, 0o600);
-    if (uid > 0) fs.chownSync(daemonTokFile, uid, -1);
+    if (uid > 0) fs.chownSync(daemonTokFile, uid, gid);
     sockPath = path.join(RUN_DIR, 'daemon.sock');
   } else {
     if (!tokenFile || !parentPid || parentPid <= 1) {
@@ -452,7 +458,7 @@ function main() {
     try {
       // Safe inside root-owned RUN_DIR: unprivileged user cannot unlink or symlink here!
       fs.chmodSync(sockPath, 0o600);
-      if (uid > 0) fs.chownSync(sockPath, uid, -1);
+      if (uid > 0) fs.chownSync(sockPath, uid, gid);
     } catch (err) {
       process.stderr.write(`Socket chmod/chown failed: ${err.message}\n`);
       cleanupAndExit(1);

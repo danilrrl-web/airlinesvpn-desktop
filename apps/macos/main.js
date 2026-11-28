@@ -195,7 +195,7 @@ function applyWindowSize(compact) {
 function maybeAutoCheckUpdates(force = false) {
   if (!updater) return;
   const now = Date.now();
-  if (!force && now - lastAutoUpdateCheckAt < 10 * 60 * 1000) return;
+  if (!force && now - lastAutoUpdateCheckAt < 2 * 60 * 1000) return;
   lastAutoUpdateCheckAt = now;
   updater.checkForUpdates({ silent: true }).catch(() => {});
 }
