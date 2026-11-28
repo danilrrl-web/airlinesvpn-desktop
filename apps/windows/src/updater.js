@@ -57,7 +57,7 @@ function isAllowedUpdateUrl(rawUrl) {
     if (u.protocol !== 'https:' || u.username || u.password) return false;
     const h = u.hostname.toLowerCase();
     if (h === 'github.com') {
-      return u.pathname.startsWith('/danilrrl-web/airlinesvpn/');
+      return u.pathname.startsWith('/danilrrl-web/airlinesvpn/') || u.pathname.startsWith('/danilrrl-web/airlinesvpn-desktop/');
     }
     return (
       h === 'airlinesvpn.com'
@@ -486,28 +486,15 @@ class AppUpdater extends EventEmitter {
     }
     const cleanSha = expectedSha.toLowerCase();
 
-    // Inner elevated PowerShell script: copies installer into admin-only C:\Windows\Temp FIRST,
-    // then verifies SHA-256 against the immutable baked-in hex literal BEFORE running Setup.exe /S!
-    // Closes UAC-prompt TOCTOU LPE completely (even if %APPDATA% is swapped while UAC is visible!).
-    const elevatedInstallScript = `
-$ErrorActionPreference = 'Stop'
-$src = $args[0]
-$appExe = $args[1]
-$expSha = '${cleanSha}'
-$safeTmp = Join-Path "$env:SystemRoot\\Temp" ("avpn-setup-" + [guid]::NewGuid().ToString('N') + ".exe")
-Copy-Item -Force -Path $src -Destination $safeTmp
-$actual = (Get-FileHash -Algorithm SHA256 -Path $safeTmp).Hash.ToLowerInvariant()
-if ($actual -ne $expSha) {
-  Remove-Item -Force $safeTmp -ErrorAction SilentlyContinue
-  exit 3
-}
-$p = Start-Process -FilePath $safeTmp -ArgumentList '/S' -Wait -PassThru
-Remove-Item -Force $safeTmp -ErrorAction SilentlyContinue
-Remove-Item -Force $src -ErrorAction SilentlyContinue
-if ($p -and $p.ExitCode -eq 0 -and (Test-Path $appExe)) {
-  Start-Process -FilePath $appExe
-}
-`;
+    // Inner elevated PowerShell script: paths & expected SHA-256 are baked in via Base64 UTF-8
+    // (avoiding `-EncodedCommand -Args` which PowerShell rejects and eliminating quoting bugs
+    // with spaces or Cyrillic usernames). Copies Setup.exe into admin-only C:\Windows\Temp FIRST,
+    // re-verifies SHA-256, runs silent install, and relaunches AirlinesVPN.exe!
+    const elevatedInstallScript = buildElevatedInstallScript({
+      filePath,
+      installedAppExe,
+      cleanSha,
+    });
     const elevEnc = Buffer.from(elevatedInstallScript, 'utf16le').toString('base64');
 
     // Outer waiter script: waits for Electron PID exit, then runs atomic Portable swap OR invokes elevated verifier
@@ -518,7 +505,6 @@ $updFile = $env:AVPN_UPD_FILE
 $expSha = '${cleanSha}'
 $isPort = $env:AVPN_UPD_PORTABLE -eq '1'
 $portDst = $env:AVPN_UPD_PORTABLE_DST
-$appExe = $env:AVPN_UPD_APP
 $isAdm = $env:AVPN_UPD_ADMIN -eq '1'
 $psExe = $env:AVPN_UPD_PS
 $elevEnc = $env:AVPN_UPD_ELEV_ENC
@@ -534,11 +520,9 @@ if ($isPort -and $portDst) {
   Move-Item -Force -Path $updFile -Destination $portDst
   Start-Process -FilePath $portDst
 } elseif ($isAdm) {
-  & $psExe -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand $elevEnc -Args $updFile, $appExe
+  & $psExe -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand $elevEnc
 } else {
-  $qSrc = '"' + ($updFile -replace '"', '\\"') + '"'
-  $qApp = '"' + ($appExe -replace '"', '\\"') + '"'
-  Start-Process -FilePath $psExe -ArgumentList @('-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', $elevEnc, '-Args', "$qSrc,$qApp") -Verb RunAs -Wait
+  Start-Process -FilePath $psExe -ArgumentList @('-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', $elevEnc) -Verb RunAs -Wait
 }
 `;
     const encoded = Buffer.from(psScript, 'utf16le').toString('base64');
@@ -555,7 +539,6 @@ if ($isPort -and $portDst) {
           AVPN_UPD_FILE: filePath,
           AVPN_UPD_PORTABLE: this.isPortable && targetPortable ? '1' : '0',
           AVPN_UPD_PORTABLE_DST: targetPortable,
-          AVPN_UPD_APP: installedAppExe,
           AVPN_UPD_ADMIN: isAdmin ? '1' : '0',
           AVPN_UPD_PS: BIN_POWERSHELL,
           AVPN_UPD_ELEV_ENC: elevEnc,
@@ -567,6 +550,30 @@ if ($isPort -and $portDst) {
   }
 }
 
+function buildElevatedInstallScript({ filePath, installedAppExe, cleanSha }) {
+  const srcB64 = Buffer.from(String(filePath || ''), 'utf8').toString('base64');
+  const appB64 = Buffer.from(String(installedAppExe || ''), 'utf8').toString('base64');
+  return [
+    "$ErrorActionPreference = 'Stop'",
+    `$src = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('${srcB64}'))`,
+    `$appExe = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('${appB64}'))`,
+    `$expSha = '${cleanSha}'`,
+    '$safeTmp = Join-Path "$env:SystemRoot\\Temp" ("avpn-setup-" + [guid]::NewGuid().ToString(\'N\') + ".exe")',
+    'Copy-Item -Force -Path $src -Destination $safeTmp',
+    '$actual = (Get-FileHash -Algorithm SHA256 -Path $safeTmp).Hash.ToLowerInvariant()',
+    'if ($actual -ne $expSha) {',
+    '  Remove-Item -Force $safeTmp -ErrorAction SilentlyContinue',
+    '  exit 3',
+    '}',
+    "$p = Start-Process -FilePath $safeTmp -ArgumentList '/S' -Wait -PassThru",
+    'Remove-Item -Force $safeTmp -ErrorAction SilentlyContinue',
+    'Remove-Item -Force $src -ErrorAction SilentlyContinue',
+    'if ($p -and $p.ExitCode -eq 0 -and (Test-Path $appExe)) {',
+    '  Start-Process -FilePath $appExe',
+    '}',
+  ].join('\n');
+}
+
 module.exports = {
   AppUpdater,
   MANIFEST_URLS,
@@ -574,4 +581,5 @@ module.exports = {
   compareSemver,
   isAllowedUpdateUrl,
   verifyAndParseManifest,
+  buildElevatedInstallScript,
 };

@@ -54,7 +54,7 @@ function isAllowedUpdateUrl(rawUrl) {
     if (u.protocol !== 'https:' || u.username || u.password) return false;
     const h = u.hostname.toLowerCase();
     if (h === 'github.com') {
-      return u.pathname.startsWith('/danilrrl-web/airlinesvpn/');
+      return u.pathname.startsWith('/danilrrl-web/airlinesvpn/') || u.pathname.startsWith('/danilrrl-web/airlinesvpn-desktop/');
     }
     return (
       h === 'airlinesvpn.com'
@@ -192,6 +192,144 @@ async function computeFileSha256(filePath) {
 function resolveCurrentAppBundle(execPath) {
   const m = String(execPath || '').match(/^(.*\.app)\/Contents\/MacOS\//);
   return m ? m[1] : '';
+}
+
+function resolveInstallTargetApp(execPath) {
+  const bundle = resolveCurrentAppBundle(execPath);
+  if (!bundle || !bundle.endsWith('.app')) return '';
+  if (bundle.startsWith('/Volumes/') || bundle.includes('/AppTranslocation/')) {
+    return '/Applications/AirlinesVPN.app';
+  }
+  return bundle;
+}
+
+function buildAdminInstallShellScript() {
+  return [
+    'set -eu',
+    'umask 077',
+    'ZIP_FILE="$1"',
+    'EXP_SHA="$2"',
+    'DST_APP="$3"',
+    'EXP_BID="$4"',
+    'STAGE_ROOT="${AVPN_UPD_STAGE_ROOT:-/var/run/airlinesvpn}"',
+    'D="$STAGE_ROOT/upd-$$"',
+    'cleanup() { /bin/rm -rf "$D" 2>/dev/null || true; }',
+    'trap cleanup EXIT',
+    '/bin/rm -rf "$D"',
+    '/bin/mkdir -p "$D/ex"',
+    '/bin/cp -f "$ZIP_FILE" "$D/u.zip"',
+    "printf '%s  %s\\n' \"$EXP_SHA\" \"$D/u.zip\" | /usr/bin/shasum -a 256 -c - >/dev/null",
+    '/usr/bin/ditto -xk "$D/u.zip" "$D/ex"',
+    'NEW_APP="$D/ex/AirlinesVPN.app"',
+    '[ -d "$NEW_APP" ]',
+    'GOT_BID="$(/usr/libexec/PlistBuddy -c \'Print :CFBundleIdentifier\' "$NEW_APP/Contents/Info.plist")"',
+    '[ "$GOT_BID" = "$EXP_BID" ]',
+    '/bin/mkdir -p "$(/usr/bin/dirname "$DST_APP")"',
+    '/bin/rm -rf "$DST_APP.old"',
+    'HAD_OLD=0',
+    'if [ -e "$DST_APP" ]; then',
+    '  /bin/mv "$DST_APP" "$DST_APP.old"',
+    '  HAD_OLD=1',
+    'fi',
+    'if /bin/mv "$NEW_APP" "$DST_APP"; then',
+    '  /bin/rm -rf "$DST_APP.old"',
+    'else',
+    '  if [ "$HAD_OLD" = "1" ] && [ -e "$DST_APP.old" ]; then',
+    '    /bin/mv "$DST_APP.old" "$DST_APP"',
+    '  fi',
+    '  exit 1',
+    'fi',
+    '/usr/bin/xattr -dr com.apple.quarantine "$DST_APP" 2>/dev/null || true',
+    '/usr/bin/touch "$DST_APP" 2>/dev/null || true',
+    'PLIST="/Library/LaunchDaemons/com.airlinesvpn.tunhelper.plist"',
+    'if [ -f "$PLIST" ] && [ "$(/usr/bin/id -u)" = "0" ]; then',
+    '  /usr/sbin/chown -R root:wheel "$DST_APP"',
+    '  /bin/chmod -R go-w "$DST_APP"',
+    '  if /usr/bin/grep -q \'>-1<\' "$PLIST" 2>/dev/null; then',
+    '    /bin/launchctl bootout system/com.airlinesvpn.tunhelper 2>/dev/null || true',
+    '    /bin/rm -f "$PLIST" 2>/dev/null || true',
+    '  else',
+    '    /bin/launchctl kickstart -k system/com.airlinesvpn.tunhelper 2>/dev/null || true',
+    '  fi',
+    'fi',
+    '',
+  ].join('\n');
+}
+
+function buildAdminInstallAppleScript() {
+  return [
+    'on run argv',
+    '  set scriptB64 to item 1 of argv',
+    '  set zf to quoted form of (item 2 of argv)',
+    '  set sha to quoted form of (item 3 of argv)',
+    '  set dst to quoted form of (item 4 of argv)',
+    '  set bid to quoted form of (item 5 of argv)',
+    '  set cmd to "/bin/echo " & quoted form of scriptB64 & " | /usr/bin/base64 -D | /bin/sh -s -- " & zf & " " & sha & " " & dst & " " & bid',
+    '  do shell script cmd with administrator privileges with prompt "AirlinesVPN проверяет SHA-256 и устанавливает обновление"',
+    'end run',
+    '',
+  ].join('\n');
+}
+
+function buildSwapScript() {
+  return [
+    'PID="$1"; ZIP_FILE="$2"; EXP_SHA="$3"; DST_APP="$4"; EXP_BID="$5"; ADMIN_B64="$6"; OSA_B64="$7"; LOG_FILE="$8"',
+    'log() { printf "%s %s\\n" "$(/bin/date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >>"$LOG_FILE" 2>/dev/null || true; }',
+    'log "updater start pid=$PID dst=$DST_APP"',
+    'i=0',
+    'while [ "$i" -lt 60 ] && kill -0 "$PID" 2>/dev/null; do',
+    '  sleep 0.25',
+    '  i=$((i + 1))',
+    'done',
+    'DST_DIR="$(/usr/bin/dirname "$DST_APP")"',
+    'CAN_USER_SWAP=0',
+    'if [ -w "$DST_DIR" ] && [ ! -f "/Library/LaunchDaemons/com.airlinesvpn.tunhelper.plist" ]; then',
+    '  if [ ! -e "$DST_APP" ] || [ -w "$DST_APP" ]; then',
+    '    CAN_USER_SWAP=1',
+    '  fi',
+    'fi',
+    'if [ "$CAN_USER_SWAP" = "1" ]; then',
+    '  log "running user-mode swap"',
+    '  STAGE="$(/usr/bin/mktemp -d /tmp/avpn-upd-XXXXXX)"',
+    '  /bin/chmod 700 "$STAGE"',
+    '  if printf "%s  %s\\n" "$EXP_SHA" "$ZIP_FILE" | /usr/bin/shasum -a 256 -c - >/dev/null 2>>"$LOG_FILE" && /usr/bin/ditto -xk "$ZIP_FILE" "$STAGE" >>"$LOG_FILE" 2>&1; then',
+    '    BID="$(/usr/libexec/PlistBuddy -c \'Print :CFBundleIdentifier\' "$STAGE/AirlinesVPN.app/Contents/Info.plist" 2>>"$LOG_FILE" || true)"',
+    '    if [ "$BID" = "$EXP_BID" ]; then',
+    '      /bin/rm -rf "$DST_APP.old"',
+    '      HAD_OLD=0',
+    '      if [ -e "$DST_APP" ]; then',
+    '        /bin/mv "$DST_APP" "$DST_APP.old" >>"$LOG_FILE" 2>&1 && HAD_OLD=1',
+    '      fi',
+    '      if /bin/mv "$STAGE/AirlinesVPN.app" "$DST_APP" >>"$LOG_FILE" 2>&1; then',
+    '        /bin/rm -rf "$DST_APP.old"',
+    '        /usr/bin/xattr -dr com.apple.quarantine "$DST_APP" 2>/dev/null || true',
+    '        /usr/bin/touch "$DST_APP" 2>/dev/null || true',
+    '        /bin/rm -f "$ZIP_FILE" 2>/dev/null || true',
+    '        log "user-mode swap OK"',
+    '      else',
+    '        log "user-mode mv failed, restoring old"',
+    '        if [ "$HAD_OLD" = "1" ] && [ -e "$DST_APP.old" ]; then /bin/mv "$DST_APP.old" "$DST_APP" 2>/dev/null || true; fi',
+    '      fi',
+    '    else',
+    '      log "bundle id mismatch: got=$BID exp=$EXP_BID"',
+    '    fi',
+    '  else',
+    '    log "user-mode sha256 or ditto failed"',
+    '  fi',
+    '  /bin/rm -rf "$STAGE" 2>/dev/null || true',
+    'else',
+    '  log "running admin-mode swap via osascript"',
+    '  if /usr/bin/printf "%s" "$OSA_B64" | /usr/bin/base64 -D | /usr/bin/osascript - "$ADMIN_B64" "$ZIP_FILE" "$EXP_SHA" "$DST_APP" "$EXP_BID" >>"$LOG_FILE" 2>&1; then',
+    '    /bin/rm -f "$ZIP_FILE" 2>/dev/null || true',
+    '    log "admin-mode swap OK"',
+    '  else',
+    '    log "admin-mode swap failed or cancelled (keeping cached zip for retry)"',
+    '  fi',
+    'fi',
+    'sleep 0.3',
+    '/usr/bin/open -n "$DST_APP" >>"$LOG_FILE" 2>&1 &',
+    '',
+  ].join('\n');
 }
 
 class AppUpdater extends EventEmitter {
@@ -407,7 +545,7 @@ class AppUpdater extends EventEmitter {
     if (!zipPath || !expectedSha || !fs.existsSync(zipPath)) {
       throw new Error('Архив обновления не найден — скачайте его заново');
     }
-    const targetApp = resolveCurrentAppBundle(process.execPath);
+    const targetApp = resolveInstallTargetApp(process.execPath);
     if (!targetApp || !targetApp.endsWith('.app')) {
       throw new Error('Автообновление macOS работает только из установленного AirlinesVPN.app (перенесите его в «Программы»).');
     }
@@ -427,54 +565,25 @@ class AppUpdater extends EventEmitter {
     this._emit({ status: 'installing', error: '' });
     await this.onBeforeInstall();
 
-    // ZERO-TOCTOU macOS swapper:
-    // - If target .app requires root (e.g. LaunchDaemon locked root:wheel), root ITSELF copies zip into
-    //   root-owned /var/run/airlinesvpn/upd-<pid>/, re-verifies SHA-256 via shasum, extracts via ditto,
-    //   verifies exact CFBundleIdentifier via PlistBuddy, swaps .app keeping root:wheel, and kickstarts LaunchDaemon!
-    // - If target .app is user-owned without LaunchDaemon, user verifies SHA-256 + PlistBuddy and swaps cleanly.
-    const swapSh = `
-PID="$1"; ZIP_FILE="$2"; EXP_SHA="$3"; DST_APP="$4"; EXP_BID="$5"
-i=0
-while [ "$i" -lt 60 ] && kill -0 "$PID" 2>/dev/null; do
-  sleep 0.25
-  i=$((i + 1))
-done
-DST_DIR="$(dirname "$DST_APP")"
-if [ -w "$DST_DIR" ] && [ -w "$DST_APP" ] && [ ! -f "/Library/LaunchDaemons/com.airlinesvpn.tunhelper.plist" ]; then
-  STAGE="$(mktemp -d /tmp/avpn-upd-XXXXXX)"
-  chmod 700 "$STAGE"
-  ACT_SHA="$(/usr/bin/shasum -a 256 "$ZIP_FILE" | /usr/bin/awk '{print $1}')"
-  if [ "$ACT_SHA" = "$EXP_SHA" ] && /usr/bin/ditto -xk "$ZIP_FILE" "$STAGE"; then
-    BID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$STAGE/AirlinesVPN.app/Contents/Info.plist" 2>/dev/null || true)"
-    if [ "$BID" = "$EXP_BID" ]; then
-      rm -rf "$DST_APP.old"
-      mv "$DST_APP" "$DST_APP.old"
-      if mv "$STAGE/AirlinesVPN.app" "$DST_APP"; then
-        rm -rf "$DST_APP.old"
-      else
-        mv "$DST_APP.old" "$DST_APP"
-      fi
-      /usr/bin/xattr -dr com.apple.quarantine "$DST_APP" 2>/dev/null || true
-    fi
-  fi
-  rm -rf "$STAGE" "$ZIP_FILE" 2>/dev/null || true
-else
-  /usr/bin/osascript -e 'on run argv' \
-    -e 'set zf to quoted form of (item 1 of argv)' \
-    -e 'set sha to quoted form of (item 2 of argv)' \
-    -e 'set dst to quoted form of (item 3 of argv)' \
-    -e 'set bid to quoted form of (item 4 of argv)' \
-    -e 'set cmd to "set -e; umask 077; D=/var/run/airlinesvpn/upd-$$; rm -rf $D; mkdir -p $D; cp -f " & zf & " $D/u.zip; ACT=$(/usr/bin/shasum -a 256 $D/u.zip | /usr/bin/awk {print\\ $1}); [ \\"$ACT\\" = " & sha & " ]; /usr/bin/ditto -xk $D/u.zip $D/ex; GOT=$(/usr/libexec/PlistBuddy -c \\"Print :CFBundleIdentifier\\" $D/ex/AirlinesVPN.app/Contents/Info.plist); [ \\"$GOT\\" = " & bid & " ]; rm -rf " & dst & ".old; mv " & dst & " " & dst & ".old; mv $D/ex/AirlinesVPN.app " & dst & "; rm -rf " & dst & ".old $D; /usr/bin/xattr -dr com.apple.quarantine " & dst & " || true; if [ -f /Library/LaunchDaemons/com.airlinesvpn.tunhelper.plist ]; then /usr/sbin/chown -R root:wheel " & dst & "; /bin/chmod -R go-w " & dst & "; /bin/launchctl kickstart -k system/com.airlinesvpn.tunhelper || true; fi"' \
-    -e 'do shell script cmd with administrator privileges with prompt "AirlinesVPN проверяет SHA-256 и устанавливает обновление"' \
-    -e 'end run' -- "$ZIP_FILE" "$EXP_SHA" "$DST_APP" "$EXP_BID" >/dev/null 2>&1 || true
-  rm -f "$ZIP_FILE" 2>/dev/null || true
-fi
-/usr/bin/open -n "$DST_APP" >/dev/null 2>&1 &
-`;
-    const child = spawn('/bin/sh', ['-c', swapSh, 'avpn-upd', String(process.pid), zipPath, cleanSha, targetApp, EXPECTED_BUNDLE_ID], {
-      detached: true,
-      stdio: 'ignore',
-    });
+    // ZERO-TOCTOU, ZERO-ESCAPING-BUG macOS swapper:
+    // - Admin shell script & AppleScript are passed as pure Base64 via argv/pipe (no nested quotes or awk escaping).
+    // - Root copies zip into root-only /var/run/airlinesvpn/upd-<pid>/, verifies SHA-256 via `shasum -a 256 -c -`,
+    //   extracts via ditto, checks CFBundleIdentifier via PlistBuddy, swaps .app atomically, clears quarantine,
+    //   touches bundle timestamp for Launchpad icon refresh, and repairs/restarts LaunchDaemon.
+    const swapSh = buildSwapScript();
+    const adminB64 = Buffer.from(buildAdminInstallShellScript(), 'utf8').toString('base64');
+    const osaB64 = Buffer.from(buildAdminInstallAppleScript(), 'utf8').toString('base64');
+    fs.mkdirSync(this.updatesDir, { recursive: true, mode: 0o700 });
+    const logFile = path.join(this.updatesDir, 'update-swap.log');
+
+    const child = spawn(
+      '/bin/sh',
+      ['-c', swapSh, 'avpn-upd', String(process.pid), zipPath, cleanSha, targetApp, EXPECTED_BUNDLE_ID, adminB64, osaB64, logFile],
+      {
+        detached: true,
+        stdio: 'ignore',
+      }
+    );
     child.unref();
     return true;
   }
@@ -488,4 +597,8 @@ module.exports = {
   isAllowedUpdateUrl,
   verifyAndParseManifest,
   resolveCurrentAppBundle,
+  resolveInstallTargetApp,
+  buildAdminInstallShellScript,
+  buildAdminInstallAppleScript,
+  buildSwapScript,
 };

@@ -136,6 +136,20 @@ async function main() {
     updaterMod.verifyAndParseManifest(JSON.stringify({ payload: '{"version":"2.1.0","assets":{}}', signature: 'ed25519:' + Buffer.alloc(64, 7).toString('base64') }));
   } catch (_) { badManThrew = true; }
   assert(badManThrew, 'Auto-updater MUST reject forged Ed25519 manifest!');
+  const elevPs = updaterMod.buildElevatedInstallScript({
+    filePath: 'C:\\Users\\Тест User\\AppData\\Roaming\\airlinesvpn\\updates\\AirlinesVPN-2.1.5-Setup.exe',
+    installedAppExe: 'C:\\Program Files\\AirlinesVPN\\AirlinesVPN.exe',
+    cleanSha: 'a'.repeat(64),
+  });
+  assert(!elevPs.includes('$args[0]') && elevPs.includes('FromBase64String'), 'Windows elevated updater must bake paths via Base64 (no -EncodedCommand -Args bug!)');
+  if (process.platform === 'win32') {
+    const psCheck = execFileSync(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', "$err=$null; [void][System.Management.Automation.Language.Parser]::ParseInput([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:AVPN_PS_TEST)), [ref]$null, [ref]$err); if ($err.Count -gt 0) { throw ($err | Out-String) }; 'PS_PARSE_OK'"],
+      { env: { ...process.env, AVPN_PS_TEST: Buffer.from(elevPs, 'utf8').toString('base64') }, encoding: 'utf8' }
+    );
+    assert(psCheck.includes('PS_PARSE_OK'), `Windows updater PS syntax check failed: ${psCheck}`);
+  }
   console.log('  Brand-lock, Ed25519, updater, redactor, splitRules, KillSwitch ranges, elevation & DPAPI tamper: OK');
 
   console.log('=== 3. Device HWID & Windows physical NIC (UTF-8) ===');

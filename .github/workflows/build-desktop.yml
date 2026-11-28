@@ -55,7 +55,7 @@ jobs:
         working-directory: apps/macos
         run: npm run build
 
-      - name: Smoke-test packaged macOS TUN helper (ELECTRON_RUN_AS_NODE=1 + SHA-256 tun2socks)
+      - name: Smoke-test packaged macOS TUN helper & real ZIP Auto-Updater swap
         working-directory: apps/macos
         run: |
           set -euo pipefail
@@ -63,6 +63,23 @@ jobs:
           OUT="$(ELECTRON_RUN_AS_NODE=1 "$APP/Contents/MacOS/AirlinesVPN" "$APP/Contents/Resources/app.asar.unpacked/src/tun-helper.js" --selftest)"
           echo "$OUT"
           echo "$OUT" | grep -q "TUN_HELPER_SELFTEST_OK"
+
+          # Real macOS Auto-Updater end-to-end verification against the freshly built .zip!
+          ZIP_FILE="$(ls dist/AirlinesVPN-*-mac-arm64.zip | head -n 1)"
+          ZIP_SHA="$(shasum -a 256 "$ZIP_FILE" | awk '{print $1}')"
+          TEST_DIR="$(mktemp -d /tmp/avpn-upd-ci-XXXXXX)"
+          mkdir -p "$TEST_DIR/stage" "$TEST_DIR/Apps/AirlinesVPN.app/Contents"
+          echo "dummy-old" > "$TEST_DIR/Apps/AirlinesVPN.app/Contents/old.txt"
+          ADMIN_B64="$(node -e "console.log(Buffer.from(require('./src/updater').buildAdminInstallShellScript(), 'utf8').toString('base64'))")"
+          OSA_SRC="$(node -e "process.stdout.write(require('./src/updater').buildAdminInstallAppleScript())")"
+          printf '%s' "$OSA_SRC" | /usr/bin/osacompile -o "$TEST_DIR/check.scpt"
+          AVPN_UPD_STAGE_ROOT="$TEST_DIR/stage" /bin/echo "$ADMIN_B64" | /usr/bin/base64 -D | /bin/sh -s -- "$ZIP_FILE" "$ZIP_SHA" "$TEST_DIR/Apps/AirlinesVPN.app" "com.airlinesvpn.desktop.mac"
+          NEW_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$TEST_DIR/Apps/AirlinesVPN.app/Contents/Info.plist")"
+          NEW_BID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$TEST_DIR/Apps/AirlinesVPN.app/Contents/Info.plist")"
+          echo "AUTO_UPDATER_SWAP_OK ver=$NEW_VER bid=$NEW_BID"
+          [ "$NEW_BID" = "com.airlinesvpn.desktop.mac" ]
+          [ ! -e "$TEST_DIR/Apps/AirlinesVPN.app/Contents/old.txt" ]
+          rm -rf "$TEST_DIR"
 
       - name: Upload macOS installers artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

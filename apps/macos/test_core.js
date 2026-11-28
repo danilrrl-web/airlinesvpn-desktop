@@ -42,6 +42,26 @@ async function main() {
   assert(updaterMod.isAllowedUpdateUrl('https://dl.airlinesvpn.com/desktop/latest.json'));
   assert(!updaterMod.isAllowedUpdateUrl('https://evil-airlinesvpn.com/latest.json'));
   assert.strictEqual(updaterMod.resolveCurrentAppBundle('/Applications/AirlinesVPN.app/Contents/MacOS/AirlinesVPN'), '/Applications/AirlinesVPN.app');
+  assert.strictEqual(updaterMod.resolveInstallTargetApp('/Applications/AirlinesVPN.app/Contents/MacOS/AirlinesVPN'), '/Applications/AirlinesVPN.app');
+  assert.strictEqual(updaterMod.resolveInstallTargetApp('/Volumes/AirlinesVPN 2.1.5/AirlinesVPN.app/Contents/MacOS/AirlinesVPN'), '/Applications/AirlinesVPN.app');
+  assert.strictEqual(updaterMod.resolveInstallTargetApp('/private/var/folders/xx/yy/T/AppTranslocation/ABC/d/AirlinesVPN.app/Contents/MacOS/AirlinesVPN'), '/Applications/AirlinesVPN.app');
+  const adminSh = updaterMod.buildAdminInstallShellScript();
+  const osaSrc = updaterMod.buildAdminInstallAppleScript();
+  const swapSh = updaterMod.buildSwapScript();
+  assert(adminSh.includes('shasum -a 256 -c -') && adminSh.includes('ditto -xk') && adminSh.includes('Print :CFBundleIdentifier'), 'macOS admin swap script missing verification steps!');
+  assert(!osaSrc.includes('awk') && !osaSrc.includes('\\\\'), 'macOS AppleScript must not contain fragile awk/backslash escaping!');
+  assert(swapSh.includes('base64 -D') && swapSh.includes('osascript -'), 'macOS swap script must pipe Base64 AppleScript safely!');
+  if (process.platform === 'darwin') {
+    const osaTmp = path.join(__dirname, 'runtime-osa-check.scpt');
+    try {
+      execFileSync('/usr/bin/osacompile', ['-o', osaTmp], { input: osaSrc, encoding: 'utf8' });
+      execFileSync('/bin/sh', ['-n'], { input: adminSh, encoding: 'utf8' });
+      execFileSync('/bin/sh', ['-n'], { input: swapSh, encoding: 'utf8' });
+    } finally {
+      try { fs.rmSync(osaTmp, { force: true }); } catch (_) {}
+    }
+    console.log('  macOS osacompile + sh -n syntax check: OK');
+  }
   let badManThrew = false;
   try {
     updaterMod.verifyAndParseManifest(JSON.stringify({ payload: '{"version":"2.1.0","assets":{}}', signature: 'ed25519:' + Buffer.alloc(64, 7).toString('base64') }));
