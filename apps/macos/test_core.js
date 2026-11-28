@@ -12,7 +12,11 @@ const updaterMod = require('./src/updater');
 
 async function main() {
   console.log('=== 1. macOS Static UI security invariants (0 inline styles, 0 innerHTML, strict CSP) ===');
-  const html = fs.readFileSync(path.join(__dirname, 'renderer', 'index.html'), 'utf8');
+  const htmlRaw = fs.readFileSync(path.join(__dirname, 'renderer', 'index.html'));
+  assert(!htmlRaw.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])), 'macOS index.html MUST NOT have UTF-8 BOM!');
+  const html = htmlRaw.toString('utf8');
+  assert(!/(?:Рџ|РЎ|Р°|вЂ|В·|Р’С…)/.test(html), 'macOS index.html contains UTF-8 mojibake!');
+  assert(html.includes('Подключить') && html.includes('Отключено') && html.includes('Маршруты'), 'macOS index.html missing clean UTF-8 Russian UI text!');
   const appJs = fs.readFileSync(path.join(__dirname, 'renderer', 'app.js'), 'utf8');
   assert(!/\sstyle\s*=/i.test(html), 'macOS index.html MUST NOT contain inline style=!');
   assert(!html.includes('unsafe-inline'), 'macOS CSP MUST NOT contain unsafe-inline!');

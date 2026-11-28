@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -7,7 +7,7 @@
   <title>AirlinesVPN</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body class="os-mac">
+<body class="os-win">
   <!-- UNIFIED VECTOR ICON SPRITE (ZERO EMOJI DRIFT ON WINDOWS/MACOS) -->
   <svg class="symbols" aria-hidden="true">
     <defs>
@@ -43,27 +43,27 @@
       <div class="wt-brand">
         <img src="./assets/logo.webp" alt="AirlinesVPN">
         <span>AIRLINES<b>VPN</b></span>
-        <span class="wt-ver" id="verTag">v2.1 В· TUN</span>
+        <span class="wt-ver" id="verTag">v2.1 · TUN</span>
       </div>
 
       <div class="wt-center-status" id="topStatus">
-        <i></i><span>РћС‚РєР»СЋС‡РµРЅРѕ</span>
+        <i></i><span>Отключено</span>
       </div>
 
       <div class="wt-right">
-        <button class="wt-upd-pill" id="btnTopUpdate" type="button" hidden title="Р”РѕСЃС‚СѓРїРЅРѕ РѕР±РЅРѕРІР»РµРЅРёРµ AirlinesVPN">
+        <button class="wt-upd-pill" id="btnTopUpdate" type="button" hidden title="Доступно обновление AirlinesVPN">
           <span class="wt-upd-dot"></span>
-          <span id="topUpdateTxt">РћР±РЅРѕРІРёС‚СЊ</span>
+          <span id="topUpdateTxt">Обновить</span>
         </button>
-        <button class="wt-tool-btn" id="btnThemeToggle" type="button" title="РЎРјРµРЅРёС‚СЊ С‚РµРјСѓ (Р¤Р°СЂС„РѕСЂ / РљРѕРєРїРёС‚)">
+        <button class="wt-tool-btn" id="btnThemeToggle" type="button" title="Сменить тему (Фарфор / Кокпит)">
           <svg class="ic" id="themeIc"><use href="#ic-moon"/></svg>
         </button>
-        <button class="wt-tool-btn" id="btnCompactToggle" type="button" title="РљРѕРјРїР°РєС‚РЅС‹Р№ СЂРµР¶РёРј РѕРєРЅР°">
+        <button class="wt-tool-btn" id="btnCompactToggle" type="button" title="Компактный режим окна">
           <svg class="ic"><use href="#ic-compact"/></svg>
         </button>
         <div class="wt-controls" id="winControls">
-          <button class="wt-btn" id="btnMin" type="button" title="РЎРІРµСЂРЅСѓС‚СЊ">вЂ”</button>
-          <button class="wt-btn close" id="btnClose" type="button" title="РЎРєСЂС‹С‚СЊ РІ С‚СЂРµР№">вњ•</button>
+          <button class="wt-btn" id="btnMin" type="button" title="Свернуть">—</button>
+          <button class="wt-btn close" id="btnClose" type="button" title="Скрыть в трей">✕</button>
         </div>
       </div>
     </header>
@@ -74,52 +74,52 @@
         <div class="auth-main">
           <div class="auth-kicker">
             <svg class="ic-sm"><use href="#ic-plane"/></svg>
-            <span id="authOsKicker">РћС„РёС†РёР°Р»СЊРЅС‹Р№ РєР»РёРµРЅС‚ AirlinesVPN</span>
+            <span id="authOsKicker">Официальный клиент AirlinesVPN</span>
           </div>
-          <h1>Р’С…РѕРґ РїРѕ РІР°С€РµР№ РїРѕРґРїРёСЃРєРµ</h1>
-          <p class="auth-lead">Р’СЃС‚Р°РІСЊС‚Рµ СЃСЃС‹Р»РєСѓ РёР»Рё С†РµР»РёРєРѕРј СЃРѕРѕР±С‰РµРЅРёРµ РёР· <b>@AirlinesVPNbot</b> вЂ” РІСЃРµ Р»РѕРєР°С†РёРё, LTE-РјР°СЂС€СЂСѓС‚С‹ Рё Р°РІС‚РѕРѕР±РЅРѕРІР»РµРЅРёРµ Р·Р°РіСЂСѓР·СЏС‚СЃСЏ СЃР°РјРё.</p>
+          <h1>Вход по вашей подписке</h1>
+          <p class="auth-lead">Вставьте ссылку или целиком сообщение из <b>@AirlinesVPNbot</b> — все локации, LTE-маршруты и автообновление загрузятся сами.</p>
 
           <!-- 1-CLICK CLIPBOARD AUTO-DETECT CARD -->
           <div class="clip-banner" id="clipBanner" hidden>
             <div class="clip-banner-txt">
               <svg class="ic-sm"><use href="#ic-check"/></svg>
-              <span>РќР°Р№РґРµРЅР° СЃСЃС‹Р»РєР° РїРѕРґРїРёСЃРєРё AirlinesVPN РІ Р±СѓС„РµСЂРµ</span>
+              <span>Найдена ссылка подписки AirlinesVPN в буфере</span>
             </div>
-            <button class="btn-chip-accent" id="btnClipImport" type="button">Р’РѕР№С‚Рё РІ 1 РєР»РёРє</button>
+            <button class="btn-chip-accent" id="btnClipImport" type="button">Войти в 1 клик</button>
           </div>
 
           <div class="input-row">
-            <input class="sub-input" id="subUrlInput" type="text" placeholder="Р’СЃС‚Р°РІСЊС‚Рµ СЃСЃС‹Р»РєСѓ РёР»Рё СЃРѕРѕР±С‰РµРЅРёРµ РёР· @AirlinesVPNbot..." autocomplete="off" spellcheck="false">
-            <button class="icon-btn btn-paste" id="btnPasteSub" type="button">Р’СЃС‚Р°РІРёС‚СЊ</button>
+            <input class="sub-input" id="subUrlInput" type="text" placeholder="Вставьте ссылку или сообщение из @AirlinesVPNbot..." autocomplete="off" spellcheck="false">
+            <button class="icon-btn btn-paste" id="btnPasteSub" type="button">Вставить</button>
           </div>
 
           <div class="auth-hint-ok" id="authRecognized" hidden>
             <svg class="ic-sm"><use href="#ic-check"/></svg>
-            <span>РћС„РёС†РёР°Р»СЊРЅР°СЏ СЃСЃС‹Р»РєР° AirlinesVPN СЂР°СЃРїРѕР·РЅР°РЅР°</span>
+            <span>Официальная ссылка AirlinesVPN распознана</span>
           </div>
           <div class="auth-err" id="authErr" hidden></div>
 
           <!-- 3-STEP IMPORT PROGRESS -->
           <div class="import-steps" id="importSteps" hidden>
-            <span class="imp-step active" data-step="1">1. РџСЂРѕРІРµСЂРєР°</span>
-            <span class="imp-sep">в†’</span>
-            <span class="imp-step" data-step="2">2. РњР°СЂС€СЂСѓС‚С‹</span>
-            <span class="imp-sep">в†’</span>
-            <span class="imp-step" data-step="3">3. Р—Р°РјРµСЂ</span>
+            <span class="imp-step active" data-step="1">1. Проверка</span>
+            <span class="imp-sep">→</span>
+            <span class="imp-step" data-step="2">2. Маршруты</span>
+            <span class="imp-sep">→</span>
+            <span class="imp-step" data-step="3">3. Замер</span>
           </div>
 
           <button class="power-btn auth-submit" id="btnImportSub" type="button">
             <svg class="ic"><use href="#ic-plane"/></svg>
-            <span id="btnImportTxt">РџРѕРґРєР»СЋС‡РёС‚СЊ РїРѕРґРїРёСЃРєСѓ</span>
+            <span id="btnImportTxt">Подключить подписку</span>
           </button>
 
           <div class="auth-footer">
             <div class="auth-secondary">
-              <span class="auth-sec-lbl">РќРµС‚ СЃСЃС‹Р»РєРё?</span>
-              <button class="link-quiet" data-ext="https://t.me/AirlinesVPNbot?start=desktop_app" type="button">РџРѕР»СѓС‡РёС‚СЊ РІ Р±РѕС‚Рµ в†—</button>
-              <button class="link-quiet" data-ext="https://airlinesvpn.com/web/login?next=/app" type="button">Р’РµР±-РєР°Р±РёРЅРµС‚ в†—</button>
+              <span class="auth-sec-lbl">Нет ссылки?</span>
+              <button class="link-quiet" data-ext="https://t.me/AirlinesVPNbot?start=desktop_app" type="button">Получить в боте ↗</button>
+              <button class="link-quiet" data-ext="https://airlinesvpn.com/web/login?next=/app" type="button">Веб-кабинет ↗</button>
             </div>
-            <button class="auth-rescue-btn" data-ext="https://tg.airlinesvpn.com/" type="button">РќРµ РѕС‚РєСЂС‹РІР°РµС‚СЃСЏ Telegram?</button>
+            <button class="auth-rescue-btn" data-ext="https://tg.airlinesvpn.com/" type="button">Не открывается Telegram?</button>
           </div>
         </div>
 
@@ -129,9 +129,9 @@
             <img src="./assets/logo.webp" alt="">
           </div>
           <ul class="auth-trust-list">
-            <li><svg class="ic-xs"><use href="#ic-bolt"/></svg><span>1-РєР»РёРє РІС…РѕРґ РїРѕ <b>airlinesvpn://</b></span></li>
-            <li><svg class="ic-xs"><use href="#ic-shield"/></svg><span>Р‘Р°РЅРєРё Р Р¤ Рё Р“РѕСЃСѓСЃР»СѓРіРё СЂР°Р±РѕС‚Р°СЋС‚ РЅР°РїСЂСЏРјСѓСЋ</span></li>
-            <li><svg class="ic-xs"><use href="#ic-lock"/></svg><span>Р—Р°С‰РёС‚Р° DPAPI В· Ed25519 В· 0 С‚РµР»РµРјРµС‚СЂРёРё</span></li>
+            <li><svg class="ic-xs"><use href="#ic-bolt"/></svg><span>1-клик вход по <b>airlinesvpn://</b></span></li>
+            <li><svg class="ic-xs"><use href="#ic-shield"/></svg><span>Банки РФ и Госуслуги работают напрямую</span></li>
+            <li><svg class="ic-xs"><use href="#ic-lock"/></svg><span>Защита Keychain · Ed25519 · 0 телеметрии</span></li>
           </ul>
         </div>
       </div>
@@ -140,27 +140,27 @@
     <!-- SCREEN B: AUTHORIZED CABINET SHELL (SIDEBAR KEPT AS IN v2.0 + HAPP-MINIMALIST MAIN WORKSPACE) -->
     <div class="app-shell" id="appShell">
       <aside class="sidebar">
-        <nav class="nav-list" aria-label="Р Р°Р·РґРµР»С‹">
+        <nav class="nav-list" aria-label="Разделы">
           <button class="nav-item active" data-pane="flight" type="button">
             <svg class="ic"><use href="#ic-plane"/></svg>
-            <span>РџРѕР»С‘С‚</span>
+            <span>Полёт</span>
           </button>
           <button class="nav-item" data-pane="routes" type="button">
             <svg class="ic"><use href="#ic-globe"/></svg>
-            <span>РњР°СЂС€СЂСѓС‚С‹</span>
+            <span>Маршруты</span>
             <span class="nav-badge" id="routeCountBadge">0</span>
           </button>
           <button class="nav-item" data-pane="rules" type="button">
             <svg class="ic"><use href="#ic-rules"/></svg>
-            <span>РџСЂР°РІРёР»Р°</span>
+            <span>Правила</span>
           </button>
           <button class="nav-item" data-pane="sub" type="button">
             <svg class="ic"><use href="#ic-ticket"/></svg>
-            <span>РџРѕРґРїРёСЃРєР°</span>
+            <span>Подписка</span>
           </button>
           <button class="nav-item" data-pane="settings" type="button">
             <svg class="ic"><use href="#ic-gear"/></svg>
-            <span>РќР°СЃС‚СЂРѕР№РєРё</span>
+            <span>Настройки</span>
             <span class="nav-upd-dot" id="settingsUpdDot" hidden></span>
           </button>
         </nav>
@@ -170,15 +170,15 @@
             <div class="sub-ava"><svg class="ic-sm"><use href="#ic-plane"/></svg></div>
             <div class="sub-uinfo">
               <div class="sub-uname" id="sideTitle">AirlinesVPN</div>
-              <div class="sub-uid" id="sideSubMeta">Р”Рѕ 5 СѓСЃС‚СЂРѕР№СЃС‚РІ В· Р‘РµР·Р»РёРјРёС‚</div>
+              <div class="sub-uid" id="sideSubMeta">До 5 устройств · Безлимит</div>
             </div>
           </div>
           <div class="sub-days">
-            <span id="sideExpLabel">РџРѕРґРїРёСЃРєР° Р°РєС‚РёРІРЅР°</span>
-            <strong id="sideDaysLeft">вЂ”</strong>
+            <span id="sideExpLabel">Подписка активна</span>
+            <strong id="sideDaysLeft">—</strong>
           </div>
           <progress class="sub-progress" id="sideDaysBar" max="100" value="75"></progress>
-          <button class="sub-renew" id="btnSideRenew" type="button">РџСЂРѕРґР»РёС‚СЊ / РљР°Р±РёРЅРµС‚ в†—</button>
+          <button class="sub-renew" id="btnSideRenew" type="button">Продлить / Кабинет ↗</button>
         </div>
       </aside>
 
@@ -193,22 +193,22 @@
           <!-- IN-APP UPDATE BAR (ED25519 + SHA-256 VERIFIED) -->
           <div class="update-bar" id="updateBar" hidden>
             <div class="upd-info">
-              <strong id="updateBarTitle">Р”РѕСЃС‚СѓРїРЅРѕ РѕР±РЅРѕРІР»РµРЅРёРµ AirlinesVPN</strong>
+              <strong id="updateBarTitle">Доступно обновление AirlinesVPN</strong>
               <span id="updateBarSub"></span>
               <progress class="upd-progress" id="updateBarProgress" max="100" value="0" hidden></progress>
             </div>
             <div class="btn-row">
-              <button class="btn-chip-accent" id="btnUpdateBarAct" type="button">РћР±РЅРѕРІРёС‚СЊ СЃРµР№С‡Р°СЃ</button>
-              <button class="icon-btn" id="btnDismissUpdate" type="button" title="РџРѕР·Р¶Рµ">вњ•</button>
+              <button class="btn-chip-accent" id="btnUpdateBarAct" type="button">Обновить сейчас</button>
+              <button class="icon-btn" id="btnDismissUpdate" type="button" title="Позже">✕</button>
             </div>
           </div>
 
           <!-- GENTLE EXPIRY REMINDER (<=3 DAYS, DISMISSIBLE) -->
           <div class="expiry-bar" id="expiryBar" hidden>
-            <span id="expiryBarText">РџРѕРґРїРёСЃРєР° СЃРєРѕСЂРѕ Р·Р°РєРѕРЅС‡РёС‚СЃСЏ</span>
+            <span id="expiryBarText">Подписка скоро закончится</span>
             <div class="btn-row">
-              <button class="btn-chip-accent" data-ext="https://t.me/AirlinesVPNbot?start=desktop_renew" type="button">РџСЂРѕРґР»РёС‚СЊ в†—</button>
-              <button class="icon-btn" id="btnDismissExpiry" type="button" title="РЎРєСЂС‹С‚СЊ">вњ•</button>
+              <button class="btn-chip-accent" data-ext="https://t.me/AirlinesVPNbot?start=desktop_renew" type="button">Продлить ↗</button>
+              <button class="icon-btn" id="btnDismissExpiry" type="button" title="Скрыть">✕</button>
             </div>
           </div>
 
@@ -218,37 +218,37 @@
               <!-- LEFT COLUMN: QUICK PROTECTION + SERVERS -->
               <div class="flight-left-col">
                 <div class="quick-toggles-head">
-                  <span class="qt-label">Р‘С‹СЃС‚СЂР°СЏ Р·Р°С‰РёС‚Р°</span>
-                  <button class="link-quiet" id="btnGoRules" type="button">Р’СЃРµ РїСЂР°РІРёР»Р° в†’</button>
+                  <span class="qt-label">Быстрая защита</span>
+                  <button class="link-quiet" id="btnGoRules" type="button">Все правила →</button>
                 </div>
                 <div class="quick-grid">
                   <div class="qt-tile" data-qt="qtSplitRu">
                     <div class="qt-info">
-                      <strong>Р Р¤ РЅР°РїСЂСЏРјСѓСЋ</strong>
-                      <span>Р‘Р°РЅРєРё Рё Р“РѕСЃСѓСЃР»СѓРіРё</span>
+                      <strong>РФ напрямую</strong>
+                      <span>Банки и Госуслуги</span>
                     </div>
-                    <button class="sw on" id="qtSplitRu" type="button" role="switch" aria-checked="true" aria-label="Р Р¤ СЃР°Р№С‚С‹ РЅР°РїСЂСЏРјСѓСЋ"></button>
+                    <button class="sw on" id="qtSplitRu" type="button" role="switch" aria-checked="true" aria-label="РФ сайты напрямую"></button>
                   </div>
                   <div class="qt-tile" data-qt="qtAntiDpi">
                     <div class="qt-info">
-                      <strong>РђРЅС‚Рё-DPI</strong>
-                      <span>РћР±С…РѕРґ РўРЎРџРЈ</span>
+                      <strong>Анти-DPI</strong>
+                      <span>Обход ТСПУ</span>
                     </div>
-                    <button class="sw on" id="qtAntiDpi" type="button" role="switch" aria-checked="true" aria-label="РђРЅС‚Рё-DPI"></button>
+                    <button class="sw on" id="qtAntiDpi" type="button" role="switch" aria-checked="true" aria-label="Анти-DPI"></button>
                   </div>
                   <div class="qt-tile" data-qt="qtKillSwitch">
                     <div class="qt-info">
                       <strong>Kill Switch</strong>
-                      <span>Р‘Р»РѕРє РїСЂРё РѕР±СЂС‹РІРµ</span>
+                      <span>Блок при обрыве</span>
                     </div>
                     <button class="sw" id="qtKillSwitch" type="button" role="switch" aria-checked="false" aria-label="Kill Switch"></button>
                   </div>
                   <div class="qt-tile" data-qt="qtAdBlock">
                     <div class="qt-info">
                       <strong>AdBlock DNS</strong>
-                      <span>Р‘РµР· СЂРµРєР»Р°РјС‹</span>
+                      <span>Без рекламы</span>
                     </div>
-                    <button class="sw" id="qtAdBlock" type="button" role="switch" aria-checked="false" aria-label="Р‘Р»РѕРєРёСЂРѕРІРєР° СЂРµРєР»Р°РјС‹"></button>
+                    <button class="sw" id="qtAdBlock" type="button" role="switch" aria-checked="false" aria-label="Блокировка рекламы"></button>
                   </div>
                 </div>
 
@@ -256,22 +256,22 @@
                 <div class="panel-card grow servers-card">
                   <div class="pc-head">
                     <div class="mini-tabs">
-                      <button class="mt-btn active" data-qmode="all" type="button">Р’СЃРµ</button>
-                      <button class="mt-btn" data-qmode="ping" type="button">Р›СѓС‡С€РёРµ РїРѕ РїРёРЅРіСѓ</button>
+                      <button class="mt-btn active" data-qmode="all" type="button">Все</button>
+                      <button class="mt-btn" data-qmode="ping" type="button">Лучшие по пингу</button>
                     </div>
                     <div class="btn-row">
-                      <button class="icon-btn icon-only-btn" id="btnQuickRefreshSub" type="button" title="РћР±РЅРѕРІРёС‚СЊ СЃРїРёСЃРѕРє СЃРµСЂРІРµСЂРѕРІ" aria-label="РћР±РЅРѕРІРёС‚СЊ СЃРїРёСЃРѕРє СЃРµСЂРІРµСЂРѕРІ">
+                      <button class="icon-btn icon-only-btn" id="btnQuickRefreshSub" type="button" title="Обновить список серверов" aria-label="Обновить список серверов">
                         <svg class="ic-xs"><use href="#ic-refresh"/></svg>
                       </button>
-                      <button class="icon-btn" id="btnQuickUrlTest" type="button" title="Р РµР°Р»СЊРЅС‹Р№ С‚РµСЃС‚ Р·Р°РґРµСЂР¶РєРё С‡РµСЂРµР· Xray (HTTP 204)">
-                        <svg class="ic-xs"><use href="#ic-bolt"/></svg><span>РўРµСЃС‚</span>
+                      <button class="icon-btn" id="btnQuickUrlTest" type="button" title="Реальный тест задержки через Xray (HTTP 204)">
+                        <svg class="ic-xs"><use href="#ic-bolt"/></svg><span>Тест</span>
                       </button>
                     </div>
                   </div>
                   <div class="search-wrap quick-search-wrap">
                     <svg class="ic-xs search-ic"><use href="#ic-search"/></svg>
-                    <input class="search-in quick-search-in" id="quickRouteSearch" type="text" placeholder="РџРѕРёСЃРє СЃС‚СЂР°РЅС‹ РёР»Рё РјР°СЂС€СЂСѓС‚Р°...">
-                    <button class="search-clear" id="btnClearQuickSearch" type="button" hidden>вњ•</button>
+                    <input class="search-in quick-search-in" id="quickRouteSearch" type="text" placeholder="Поиск страны или маршрута...">
+                    <button class="search-clear" id="btnClearQuickSearch" type="button" hidden>✕</button>
                   </div>
                   <div class="route-list" id="quickRoutes"></div>
                 </div>
@@ -281,27 +281,27 @@
               <div class="cockpit-card">
                 <!-- CLEAN CENTERED TUN/PROXY SWITCH WITH PLAIN-LANGUAGE HOVER TOOLTIP -->
                 <div class="canvas-header">
-                  <div class="mode-switch compact-mode-sw" role="radiogroup" aria-label="Р РµР¶РёРј РїРѕРґРєР»СЋС‡РµРЅРёСЏ">
-                    <button class="mode-opt active" data-mode="tun" data-tip="Р’РµСЃСЊ РєРѕРјРїСЊСЋС‚РµСЂ: Р±СЂР°СѓР·РµСЂС‹, РёРіСЂС‹ Рё РІСЃРµ РїСЂРѕРіСЂР°РјРјС‹" type="button">TUN</button>
-                    <button class="mode-opt" data-mode="proxy" data-tip="РўРѕР»СЊРєРѕ Р±СЂР°СѓР·РµСЂС‹ Рё С‡Р°СЃС‚СЊ РїСЂРѕРіСЂР°РјРј (Р±РµР· РїСЂР°РІ Р°РґРјРёРЅР°)" type="button">РџСЂРѕРєСЃРё</button>
+                  <div class="mode-switch compact-mode-sw" role="radiogroup" aria-label="Режим подключения">
+                    <button class="mode-opt active" data-mode="tun" data-tip="Весь компьютер: браузеры, игры и все программы" type="button">TUN</button>
+                    <button class="mode-opt" data-mode="proxy" data-tip="Только браузеры и часть программ (без прав админа)" type="button">Прокси</button>
                   </div>
                   <div class="mode-tip" id="modeTip" role="tooltip"></div>
                   <div class="exit-ip-bar" id="exitIpBar" hidden>
-                    <span class="exit-ip-lbl">IP РІС‹С…РѕРґР°:</span>
+                    <span class="exit-ip-lbl">IP выхода:</span>
                     <span id="flightExitIp" class="ip-pill"></span>
-                    <button class="tiny-icon-btn" id="btnMaskIp" type="button" title="РЎРєСЂС‹С‚СЊ/РїРѕРєР°Р·Р°С‚СЊ IP"><svg class="ic-xs"><use href="#ic-eye"/></svg></button>
-                    <button class="tiny-icon-btn" id="btnCopyIp" type="button" title="РЎРєРѕРїРёСЂРѕРІР°С‚СЊ IP"><svg class="ic-xs"><use href="#ic-copy"/></svg></button>
+                    <button class="tiny-icon-btn" id="btnMaskIp" type="button" title="Скрыть/показать IP"><svg class="ic-xs"><use href="#ic-eye"/></svg></button>
+                    <button class="tiny-icon-btn" id="btnCopyIp" type="button" title="Скопировать IP"><svg class="ic-xs"><use href="#ic-copy"/></svg></button>
                   </div>
                 </div>
 
                 <!-- CENTERPIECE: ULTRA-FLAT MINIMALIST CIRCLE WITH AIRLINESVPN CREST (EXACT v2.1.0 SIZE & GREY->HOVER->COLOR) -->
                 <div class="center-stack">
-                  <button class="crest-btn" id="crestBtn" type="button" title="РќР°Р¶РјРёС‚Рµ, С‡С‚РѕР±С‹ РїРѕРґРєР»СЋС‡РёС‚СЊ РёР»Рё РѕС‚РєР»СЋС‡РёС‚СЊ VPN">
+                  <button class="crest-btn" id="crestBtn" type="button" title="Нажмите, чтобы подключить или отключить VPN">
                     <span class="crest-orbit" aria-hidden="true"></span>
                     <span class="crest-disc">
                       <img class="crest-img" src="./assets/logo.webp" alt="AirlinesVPN">
                       <span class="crest-state-dot" id="illumPill">
-                        <i></i><span>РћС‚РєР»СЋС‡РµРЅРѕ</span>
+                        <i></i><span>Отключено</span>
                       </span>
                     </span>
                   </button>
@@ -309,14 +309,14 @@
                   <div class="connect-wrap">
                     <button class="power-btn" id="powerBtn" type="button">
                       <svg class="ic"><use href="#ic-power"/></svg>
-                      <span id="powerTxt">РџРѕРґРєР»СЋС‡РёС‚СЊ</span>
+                      <span id="powerTxt">Подключить</span>
                     </button>
                     <div class="status-sub" id="statusSub">
-                      <span id="tStatusLabel">Р“РѕС‚РѕРІ Рє РїРѕРґРєР»СЋС‡РµРЅРёСЋ</span>
-                      <span class="sub-sep" id="tMetaSep" hidden>В·</span>
+                      <span id="tStatusLabel">Готов к подключению</span>
+                      <span class="sub-sep" id="tMetaSep" hidden>·</span>
                       <span id="tTime" hidden>00:00</span>
-                      <span class="sub-sep" id="tSessSep" hidden>В·</span>
-                      <span id="tSess" hidden>0 РњР‘</span>
+                      <span class="sub-sep" id="tSessSep" hidden>·</span>
+                      <span id="tSess" hidden>0 МБ</span>
                     </div>
                   </div>
                 </div>
@@ -325,16 +325,16 @@
                 <div class="tele-spark-card">
                   <div class="tel-grid">
                     <div class="tel-cell">
-                      <span class="tel-k">РџРёРЅРі</span>
-                      <span class="tel-v" id="tPing">вЂ”</span>
+                      <span class="tel-k">Пинг</span>
+                      <span class="tel-v" id="tPing">—</span>
                     </div>
                     <div class="tel-cell">
-                      <span class="tel-k">в†“ Р—Р°РіСЂСѓР·РєР°</span>
-                      <span class="tel-v" id="tDown">0.0 <small>РњР±РёС‚/СЃ</small></span>
+                      <span class="tel-k">↓ Загрузка</span>
+                      <span class="tel-v" id="tDown">0.0 <small>Мбит/с</small></span>
                     </div>
                     <div class="tel-cell">
-                      <span class="tel-k">в†‘ РћС‚РґР°С‡Р°</span>
-                      <span class="tel-v" id="tUp">0.0 <small>РњР±РёС‚/СЃ</small></span>
+                      <span class="tel-k">↑ Отдача</span>
+                      <span class="tel-v" id="tUp">0.0 <small>Мбит/с</small></span>
                     </div>
                   </div>
                   <div class="spark-wrap">
@@ -352,37 +352,37 @@
           <!-- PANE 2: ALL ROUTES (FAVORITES + SORT + REAL URL-TEST + AUTO-FASTEST) -->
           <div class="pane" id="pane-routes">
             <div class="pane-head-row">
-              <h2 class="pane-h">Р’СЃРµ РјР°СЂС€СЂСѓС‚С‹ РїРѕРґРїРёСЃРєРё</h2>
+              <h2 class="pane-h">Все маршруты подписки</h2>
               <div class="btn-row">
                 <button class="btn-chip-accent" id="btnAutoFastest" type="button">
-                  <svg class="ic-xs"><use href="#ic-bolt"/></svg><span>Р‘С‹СЃС‚СЂРµР№С€РёР№</span>
+                  <svg class="ic-xs"><use href="#ic-bolt"/></svg><span>Быстрейший</span>
                 </button>
-                <button class="icon-btn" id="btnUrlTestAll" type="button" title="Р РµР°Р»СЊРЅР°СЏ Р·Р°РґРµСЂР¶РєР° С‡РµСЂРµР· РїСЂРѕРєСЃРё (СЂР°Р±РѕС‚Р°РµС‚ РЅР° CDN Рё Hysteria2)">
+                <button class="icon-btn" id="btnUrlTestAll" type="button" title="Реальная задержка через прокси (работает на CDN и Hysteria2)">
                   <svg class="ic-xs"><use href="#ic-pulse"/></svg><span>URL-test</span>
                 </button>
                 <button class="icon-btn" id="btnRefreshRoutes" type="button">
-                  <svg class="ic-xs"><use href="#ic-refresh"/></svg><span>РћР±РЅРѕРІРёС‚СЊ</span>
+                  <svg class="ic-xs"><use href="#ic-refresh"/></svg><span>Обновить</span>
                 </button>
               </div>
             </div>
             <div class="filter-bar">
               <div class="search-wrap">
                 <svg class="ic-xs search-ic"><use href="#ic-search"/></svg>
-                <input class="search-in" id="routeSearch" type="text" placeholder="РџРѕРёСЃРє СЃС‚СЂР°РЅС‹ РёР»Рё РјР°СЂС€СЂСѓС‚Р° (Ctrl+F)...">
-                <button class="search-clear" id="btnClearSearch" type="button" hidden>вњ•</button>
+                <input class="search-in" id="routeSearch" type="text" placeholder="Поиск страны или маршрута (Ctrl+F)...">
+                <button class="search-clear" id="btnClearSearch" type="button" hidden>✕</button>
               </div>
               <div class="chip-scroll">
-                <button class="chip-btn active" data-cat="all" type="button">Р’СЃРµ</button>
-                <button class="chip-btn" data-cat="fav" type="button">в…</button>
-                <button class="chip-btn" data-cat="auto" type="button">РђРІС‚Рѕ / AI</button>
-                <button class="chip-btn" data-cat="direct" type="button">Р•РІСЂРѕРїР° / РЎРЁРђ</button>
+                <button class="chip-btn active" data-cat="all" type="button">Все</button>
+                <button class="chip-btn" data-cat="fav" type="button">★</button>
+                <button class="chip-btn" data-cat="auto" type="button">Авто / AI</button>
+                <button class="chip-btn" data-cat="direct" type="button">Европа / США</button>
                 <button class="chip-btn" data-cat="lte" type="button">LTE</button>
                 <button class="chip-btn" data-cat="hysteria" type="button">Hysteria</button>
               </div>
-              <select class="sort-select" id="routeSort" aria-label="РЎРѕСЂС‚РёСЂРѕРІРєР° РјР°СЂС€СЂСѓС‚РѕРІ">
-                <option value="default">РџРѕ РїРѕСЂСЏРґРєСѓ</option>
-                <option value="ping">РџРѕ РїРёРЅРіСѓ в†‘</option>
-                <option value="name">РџРѕ РёРјРµРЅРё РђвЂ“РЇ</option>
+              <select class="sort-select" id="routeSort" aria-label="Сортировка маршрутов">
+                <option value="default">По порядку</option>
+                <option value="ping">По пингу ↑</option>
+                <option value="name">По имени А–Я</option>
               </select>
             </div>
             <div class="panel-card grow">
@@ -392,87 +392,87 @@
 
           <!-- PANE 3: RULES, DNS, ANTI-DPI & ALLOW LAN (INCY / HAPP PARITY) -->
           <div class="pane" id="pane-rules">
-            <h2 class="pane-h">РџСЂР°РІРёР»Р° РјР°СЂС€СЂСѓС‚РёР·Р°С†РёРё Рё DNS</h2>
-            <p class="pane-sub">РЎРїР»РёС‚-С‚СѓРЅРЅРµР»РёСЂРѕРІР°РЅРёРµ РґРѕРјРµРЅРѕРІ, Р±Р»РѕРєРёСЂРѕРІРєР° СЂРµРєР»Р°РјС‹, Р·Р°С‰РёС‰С‘РЅРЅС‹Р№ DoH DNS, РђРЅС‚Рё-DPI Рё СЂР°Р·РґР°С‡Р° РїРѕ Wi-Fi</p>
+            <h2 class="pane-h">Правила маршрутизации и DNS</h2>
+            <p class="pane-sub">Сплит-туннелирование доменов, блокировка рекламы, защищённый DoH DNS, Анти-DPI и раздача по Wi-Fi</p>
 
             <div class="rules-scroll">
               <div class="panel-card">
                 <div class="rule-switch-row">
                   <div>
-                    <strong>Р Р¤-СЃР°Р№С‚С‹ Рё Р±Р°РЅРєРё вЂ” РЅР°РїСЂСЏРјСѓСЋ</strong>
-                    <span>РЎР±РµСЂ, Рў-Р‘Р°РЅРє, Р“РѕСЃСѓСЃР»СѓРіРё, Ozon Рё WB РёРґСѓС‚ РјРёРјРѕ VPN (geoip:ru)</span>
+                    <strong>РФ-сайты и банки — напрямую</strong>
+                    <span>Сбер, Т-Банк, Госуслуги, Ozon и WB идут мимо VPN (geoip:ru)</span>
                   </div>
                   <button class="sw on" id="swSplitRu" type="button" role="switch" aria-checked="true"></button>
                 </div>
                 <div class="rule-divider"></div>
                 <div class="rule-switch-row">
                   <div>
-                    <strong>Р‘Р»РѕРєРёСЂРѕРІР°С‚СЊ СЂРµРєР»Р°РјСѓ Рё С‚СЂРµРєРµСЂС‹</strong>
-                    <span>Р¤РёР»СЊС‚СЂСѓРµС‚ СЂРµРєР»Р°РјРЅС‹Рµ СЃРµС‚Рё С‡РµСЂРµР· РІСЃС‚СЂРѕРµРЅРЅС‹Р№ geosite:category-ads-all</span>
+                    <strong>Блокировать рекламу и трекеры</strong>
+                    <span>Фильтрует рекламные сети через встроенный geosite:category-ads-all</span>
                   </div>
                   <button class="sw" id="swBlockAds" type="button" role="switch" aria-checked="false"></button>
                 </div>
                 <div class="rule-divider"></div>
                 <div class="custom-rules-head">
-                  <strong>РЎРІРѕРё РїСЂР°РІРёР»Р° РґРѕРјРµРЅРѕРІ Рё IP</strong>
+                  <strong>Свои правила доменов и IP</strong>
                   <div class="mini-tabs">
-                    <button class="mt-btn active" data-rtab="customProxy" type="button">Р§РµСЂРµР· VPN</button>
-                    <button class="mt-btn" data-rtab="customDirect" type="button">РќР°РїСЂСЏРјСѓСЋ</button>
-                    <button class="mt-btn" data-rtab="customBlock" type="button">Р‘Р»РѕРє</button>
+                    <button class="mt-btn active" data-rtab="customProxy" type="button">Через VPN</button>
+                    <button class="mt-btn" data-rtab="customDirect" type="button">Напрямую</button>
+                    <button class="mt-btn" data-rtab="customBlock" type="button">Блок</button>
                   </div>
                 </div>
                 <div class="rule-input-row">
-                  <input class="search-in" id="ruleDomainInput" type="text" placeholder="РЅР°РїСЂРёРјРµСЂ: chatgpt.com, my-work.ru РёР»Рё 10.20.0.0/16">
-                  <button class="btn-chip-accent" id="btnAddRule" type="button">+ Р”РѕР±Р°РІРёС‚СЊ</button>
+                  <input class="search-in" id="ruleDomainInput" type="text" placeholder="например: chatgpt.com, my-work.ru или 10.20.0.0/16">
+                  <button class="btn-chip-accent" id="btnAddRule" type="button">+ Добавить</button>
                 </div>
                 <div class="rule-chips" id="ruleChips"></div>
               </div>
 
               <div class="panel-card">
                 <div class="pc-head">
-                  <h3>Р—Р°С‰РёС‰С‘РЅРЅС‹Р№ DNS (DoH / Р‘РµР· СѓС‚РµС‡РµРє)</h3>
+                  <h3>Защищённый DNS (DoH / Без утечек)</h3>
                   <span class="meta-pill">NRPT + dns-out :53</span>
                 </div>
                 <div class="preset-grid" id="dnsPresetGrid">
-                  <button class="preset-tile active" data-dns="auto" type="button"><strong>РђРІС‚Рѕ</strong><span>Cloudflare + Р Р¤</span></button>
-                  <button class="preset-tile" data-dns="adguard" type="button"><strong>AdGuard</strong><span>Р РµР¶РµС‚ СЂРµРєР»Р°РјСѓ</span></button>
+                  <button class="preset-tile active" data-dns="auto" type="button"><strong>Авто</strong><span>Cloudflare + РФ</span></button>
+                  <button class="preset-tile" data-dns="adguard" type="button"><strong>AdGuard</strong><span>Режет рекламу</span></button>
                   <button class="preset-tile" data-dns="cloudflare-doh" type="button"><strong>Cloudflare DoH</strong><span>1.1.1.1 HTTPS</span></button>
                   <button class="preset-tile" data-dns="google" type="button"><strong>Google DoH</strong><span>8.8.8.8 HTTPS</span></button>
-                  <button class="preset-tile" data-dns="quad9" type="button"><strong>Quad9 DoH</strong><span>РђРЅС‚РёС„РёС€РёРЅРі</span></button>
-                  <button class="preset-tile" data-dns="custom" type="button"><strong>РЎРІРѕР№ DNS</strong><span>IPv4 РёР»Рё DoH</span></button>
+                  <button class="preset-tile" data-dns="quad9" type="button"><strong>Quad9 DoH</strong><span>Антифишинг</span></button>
+                  <button class="preset-tile" data-dns="custom" type="button"><strong>Свой DNS</strong><span>IPv4 или DoH</span></button>
                 </div>
                 <div class="rule-input-row" id="customDnsRow" hidden>
-                  <input class="search-in" id="customDnsInput" type="text" placeholder="1.1.1.1 РёР»Рё https://dns.nextdns.io/...">
-                  <button class="icon-btn" id="btnSaveCustomDns" type="button">РЎРѕС…СЂР°РЅРёС‚СЊ</button>
+                  <input class="search-in" id="customDnsInput" type="text" placeholder="1.1.1.1 или https://dns.nextdns.io/...">
+                  <button class="icon-btn" id="btnSaveCustomDns" type="button">Сохранить</button>
                 </div>
               </div>
 
               <div class="two-col-cards">
                 <div class="panel-card">
                   <div class="pc-head">
-                    <h3>РђРЅС‚Рё-DPI (РўРЎРџРЈ)</h3>
+                    <h3>Анти-DPI (ТСПУ)</h3>
                     <span class="meta-pill" id="serverDpiTag">finalmask</span>
                   </div>
-                  <p class="card-note">Р¤СЂР°РіРјРµРЅС‚Р°С†РёСЏ TLS ClientHello РїРѕРјРѕРіР°РµС‚ РїСЂРё РЅРµСЃС‚Р°Р±РёР»СЊРЅС‹С… РјРѕР±РёР»СЊРЅС‹С… СЃРµС‚СЏС… Рё РўРЎРџРЈ.</p>
+                  <p class="card-note">Фрагментация TLS ClientHello помогает при нестабильных мобильных сетях и ТСПУ.</p>
                   <div class="seg-3" id="antiDpiSeg">
-                    <button class="seg-opt active" data-dpi="auto" type="button">РђРІС‚Рѕ</button>
-                    <button class="seg-opt" data-dpi="fragment" type="button">Р’СЃРµРіРґР° Р’РєР»</button>
-                    <button class="seg-opt" data-dpi="off" type="button">Р’С‹РєР»</button>
+                    <button class="seg-opt active" data-dpi="auto" type="button">Авто</button>
+                    <button class="seg-opt" data-dpi="fragment" type="button">Всегда Вкл</button>
+                    <button class="seg-opt" data-dpi="off" type="button">Выкл</button>
                   </div>
                 </div>
 
                 <div class="panel-card">
                   <div class="rule-switch-row">
                     <div>
-                      <strong>Р Р°Р·РґР°С‡Р° РїРѕ Wi-Fi (Allow LAN)</strong>
-                      <span>Р”Р»СЏ PlayStation, Smart TV Рё С‚РµР»РµС„РѕРЅР° РІ РґРѕРјР°С€РЅРµР№ СЃРµС‚Рё</span>
+                      <strong>Раздача по Wi-Fi (Allow LAN)</strong>
+                      <span>Для PlayStation, Smart TV и телефона в домашней сети</span>
                     </div>
                     <button class="sw" id="swAllowLan" type="button" role="switch" aria-checked="false"></button>
                   </div>
                   <div class="lan-info-box" id="lanInfoBox" hidden>
                     <div class="lan-line">
-                      <span id="lanAddrText">HTTP 192.168.1.x:10809 В· SOCKS :10808</span>
-                      <button class="icon-btn" id="btnCopyLan" type="button">РљРѕРїРёСЂРѕРІР°С‚СЊ</button>
+                      <span id="lanAddrText">HTTP 192.168.1.x:10809 · SOCKS :10808</span>
+                      <button class="icon-btn" id="btnCopyLan" type="button">Копировать</button>
                     </div>
                   </div>
                 </div>
@@ -482,27 +482,27 @@
 
           <!-- PANE 4: SUBSCRIPTION (BOARDING PASS STYLE) -->
           <div class="pane" id="pane-sub">
-            <h2 class="pane-h">Р›РёС‡РЅС‹Р№ РєР°Р±РёРЅРµС‚ Рё РїРѕРґРїРёСЃРєР°</h2>
-            <p class="pane-sub">РђРєС‚СѓР°Р»СЊРЅС‹Рµ РґР°РЅРЅС‹Рµ РЅР°РїСЂСЏРјСѓСЋ СЃ СЃРµСЂРІРµСЂР° AirlinesVPN</p>
+            <h2 class="pane-h">Личный кабинет и подписка</h2>
+            <p class="pane-sub">Актуальные данные напрямую с сервера AirlinesVPN</p>
 
             <div class="boarding-card">
               <div class="boarding-top">
                 <div>
-                  <span class="status-tag" id="subStatusTag">РџРѕРґРїРёСЃРєР° Р°РєС‚РёРІРЅР°</span>
-                  <h4 id="subHeroTitle">РџРѕРґРїРёСЃРєР° Р°РєС‚РёРІРЅР°</h4>
-                  <p id="subHeroDesc">РўСЂР°С„РёРє Р±РµР·Р»РёРјРёС‚РЅС‹Р№ В· РІСЃРµ Р»РѕРєР°С†РёРё, LTE-РѕР±С…РѕРґС‹ Рё Р°РІС‚РѕРѕР±РЅРѕРІР»РµРЅРёРµ РІРєР»СЋС‡РµРЅС‹.</p>
+                  <span class="status-tag" id="subStatusTag">Подписка активна</span>
+                  <h4 id="subHeroTitle">Подписка активна</h4>
+                  <p id="subHeroDesc">Трафик безлимитный · все локации, LTE-обходы и автообновление включены.</p>
                 </div>
                 <div class="btn-col">
-                  <button class="power-btn btn-compact" data-ext="https://t.me/AirlinesVPNbot?start=desktop_renew" type="button">РџСЂРѕРґР»РёС‚СЊ РІ Р±РѕС‚Рµ в†—</button>
-                  <button class="icon-btn" id="btnAlreadyPaid" type="button" hidden>РЇ СѓР¶Рµ РїСЂРѕРґР»РёР» вЂ” РѕР±РЅРѕРІРёС‚СЊ</button>
+                  <button class="power-btn btn-compact" data-ext="https://t.me/AirlinesVPNbot?start=desktop_renew" type="button">Продлить в боте ↗</button>
+                  <button class="icon-btn" id="btnAlreadyPaid" type="button" hidden>Я уже продлил — обновить</button>
                 </div>
               </div>
               <div class="boarding-perf"></div>
               <div class="stat-row-4">
-                <div class="stat-card"><span>РћСЃС‚Р°Р»РѕСЃСЊ</span><strong id="stDays">вЂ”</strong></div>
-                <div class="stat-card"><span>Р—Р° СЃРµСЃСЃРёСЋ</span><strong id="stSession">0 РњР‘</strong></div>
-                <div class="stat-card"><span>РўСЂР°С„РёРє</span><strong id="stTraffic">в€ћ Р‘РµР·Р»РёРјРёС‚</strong></div>
-                <div class="stat-card"><span>Р—Р°С‰РёС‚Р°</span><strong id="stSecurity">DPAPI В· HWID вњ“</strong></div>
+                <div class="stat-card"><span>Осталось</span><strong id="stDays">—</strong></div>
+                <div class="stat-card"><span>За сессию</span><strong id="stSession">0 МБ</strong></div>
+                <div class="stat-card"><span>Трафик</span><strong id="stTraffic">∞ Безлимит</strong></div>
+                <div class="stat-card"><span>Защита</span><strong id="stSecurity">Keychain · HWID ✓</strong></div>
               </div>
             </div>
 
@@ -510,26 +510,26 @@
 
             <div class="set-list">
               <div class="set-row">
-                <div><strong>РЎРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ РїРѕРґРїРёСЃРєРё</strong><span id="stLastSync">РђРІС‚РѕРѕР±РЅРѕРІР»РµРЅРёРµ РєР°Р¶РґС‹Рµ 4 С‡Р°СЃР°</span></div>
-                <button class="icon-btn" id="btnRefreshSub" type="button"><svg class="ic-xs"><use href="#ic-refresh"/></svg><span>РћР±РЅРѕРІРёС‚СЊ</span></button>
+                <div><strong>Синхронизация подписки</strong><span id="stLastSync">Автообновление каждые 4 часа</span></div>
+                <button class="icon-btn" id="btnRefreshSub" type="button"><svg class="ic-xs"><use href="#ic-refresh"/></svg><span>Обновить</span></button>
               </div>
               <div class="set-row">
-                <div><strong>Р›РёС‡РЅС‹Р№ РІРµР±-РєР°Р±РёРЅРµС‚ Рё СЂРµС„РµСЂР°Р»С‹</strong><span>РћРїР»Р°С‚Р° РїРѕ РЎР‘Рџ / РєР°СЂС‚Рµ, Р±РѕРЅСѓСЃРЅС‹Рµ РґРЅРё Р·Р° РґСЂСѓР·РµР№ Рё СѓСЃС‚СЂРѕР№СЃС‚РІР°</span></div>
+                <div><strong>Личный веб-кабинет и рефералы</strong><span>Оплата по СБП / карте, бонусные дни за друзей и устройства</span></div>
                 <div class="btn-row">
-                  <button class="icon-btn" data-ext="https://t.me/AirlinesVPNbot?start=referral" type="button">Р‘РѕРЅСѓСЃС‹ в†—</button>
-                  <button class="icon-btn" data-ext="https://airlinesvpn.com/web/login?next=/app" type="button">РљР°Р±РёРЅРµС‚ в†—</button>
+                  <button class="icon-btn" data-ext="https://t.me/AirlinesVPNbot?start=referral" type="button">Бонусы ↗</button>
+                  <button class="icon-btn" data-ext="https://airlinesvpn.com/web/login?next=/app" type="button">Кабинет ↗</button>
                 </div>
               </div>
               <div class="set-row">
-                <div><strong>РЎР»СѓР¶Р±Р° РїРѕРґРґРµСЂР¶РєРё AirlinesVPN</strong><span>РџРѕРјРѕС‰СЊ СЃ РјР°СЂС€СЂСѓС‚Р°РјРё, РѕРїР»Р°С‚РѕР№ Рё СѓСЃС‚СЂРѕР№СЃС‚РІР°РјРё</span></div>
-                <button class="icon-btn" data-ext="https://t.me/AirlinesVPNbot?start=support" type="button">РќР°РїРёСЃР°С‚СЊ в†—</button>
+                <div><strong>Служба поддержки AirlinesVPN</strong><span>Помощь с маршрутами, оплатой и устройствами</span></div>
+                <button class="icon-btn" data-ext="https://t.me/AirlinesVPNbot?start=support" type="button">Написать ↗</button>
               </div>
               <div class="set-row">
-                <div><strong>РЎРјРµРЅРёС‚СЊ РїРѕРґРїРёСЃРєСѓ / Р’С‹Р№С‚Рё</strong><span>РћС‚РєР»СЋС‡РёС‚ VPN Рё СЃРѕС‚СЂС‘С‚ СЃРѕС…СЂР°РЅС‘РЅРЅС‹Рµ РєР»СЋС‡Рё РЅР° СЌС‚РѕРј СѓСЃС‚СЂРѕР№СЃС‚РІРµ</span></div>
+                <div><strong>Сменить подписку / Выйти</strong><span>Отключит VPN и сотрёт сохранённые ключи на этом устройстве</span></div>
                 <div class="btn-row" id="logoutGroup">
-                  <button class="icon-btn btn-danger" id="btnLogout" type="button">Р’С‹Р№С‚Рё</button>
-                  <button class="icon-btn btn-danger" id="btnLogoutConfirm" type="button" hidden>Р”Р°, РІС‹Р№С‚Рё</button>
-                  <button class="icon-btn" id="btnLogoutCancel" type="button" hidden>РћС‚РјРµРЅР°</button>
+                  <button class="icon-btn btn-danger" id="btnLogout" type="button">Выйти</button>
+                  <button class="icon-btn btn-danger" id="btnLogoutConfirm" type="button" hidden>Да, выйти</button>
+                  <button class="icon-btn" id="btnLogoutCancel" type="button" hidden>Отмена</button>
                 </div>
               </div>
             </div>
@@ -537,63 +537,63 @@
 
           <!-- PANE 5: SETTINGS, 1-CLICK DIAGNOSTICS & MASKED LOGS -->
           <div class="pane" id="pane-settings">
-            <h2 class="pane-h">РќР°СЃС‚СЂРѕР№РєРё Рё РґРёР°РіРЅРѕСЃС‚РёРєР°</h2>
-            <p class="pane-sub">РџРѕРІРµРґРµРЅРёРµ РІ РћРЎ, Kill Switch, РїСЂРѕРІРµСЂРєР° СЃРІСЏР·Рё РІ 1 РєР»РёРє Рё Р·Р°С‰РёС‰С‘РЅРЅС‹Р№ Р¶СѓСЂРЅР°Р» СЏРґСЂР°</p>
+            <h2 class="pane-h">Настройки и диагностика</h2>
+            <p class="pane-sub">Поведение в ОС, Kill Switch, проверка связи в 1 клик и защищённый журнал ядра</p>
 
             <div class="rules-scroll">
               <div class="set-list">
                 <div class="set-row">
-                  <div><strong>РћС„РѕСЂРјР»РµРЅРёРµ РєР°Р±РёРЅС‹</strong><span>РЎРІРµС‚Р»Р°СЏ В«Р¤Р°СЂС„РѕСЂВ», С‚С‘РјРЅР°СЏ В«РљРѕРєРїРёС‚В» РёР»Рё РєР°Рє РІ СЃРёСЃС‚РµРјРµ</span></div>
+                  <div><strong>Оформление кабины</strong><span>Светлая «Фарфор», тёмная «Кокпит» или как в системе</span></div>
                   <div class="seg-3" id="themeSeg">
-                    <button class="seg-opt" data-theme-val="auto" type="button">РђРІС‚Рѕ</button>
-                    <button class="seg-opt active" data-theme-val="light" type="button">Р¤Р°СЂС„РѕСЂ</button>
-                    <button class="seg-opt" data-theme-val="cockpit" type="button">РљРѕРєРїРёС‚</button>
+                    <button class="seg-opt" data-theme-val="auto" type="button">Авто</button>
+                    <button class="seg-opt active" data-theme-val="light" type="button">Фарфор</button>
+                    <button class="seg-opt" data-theme-val="cockpit" type="button">Кокпит</button>
                   </div>
                 </div>
                 <div class="set-row">
-                  <div><strong>Р—Р°РїСѓСЃРєР°С‚СЊ РІРјРµСЃС‚Рµ СЃ СЃРёСЃС‚РµРјРѕР№</strong><span id="autoLaunchHint">РЎС‚Р°СЂС‚СѓРµС‚ СЃРІС‘СЂРЅСѓС‚С‹Рј РІ С‚СЂРµР№ СЂСЏРґРѕРј СЃ С‡Р°СЃР°РјРё</span></div>
+                  <div><strong>Запускать вместе с системой</strong><span id="autoLaunchHint">Стартует свёрнутым в трей рядом с часами</span></div>
                   <button class="sw" id="swAutoLaunch" type="button" role="switch" aria-checked="false"></button>
                 </div>
                 <div class="set-row">
-                  <div><strong>РђРІС‚РѕРїРѕРґРєР»СЋС‡РµРЅРёРµ РїСЂРё Р·Р°РїСѓСЃРєРµ</strong><span>РЎСЂР°Р·Сѓ РІРєР»СЋС‡Р°РµС‚ РїРѕСЃР»РµРґРЅРёР№ РІС‹Р±СЂР°РЅРЅС‹Р№ РјР°СЂС€СЂСѓС‚</span></div>
+                  <div><strong>Автоподключение при запуске</strong><span>Сразу включает последний выбранный маршрут</span></div>
                   <button class="sw" id="swAutoConnect" type="button" role="switch" aria-checked="false"></button>
                 </div>
                 <div class="set-row">
-                  <div><strong>РЎРІРѕСЂР°С‡РёРІР°С‚СЊ РІ С‚СЂРµР№ РїСЂРё Р·Р°РєСЂС‹С‚РёРё РѕРєРЅР°</strong><span>VPN РїСЂРѕРґРѕР»Р¶РёС‚ СЂР°Р±РѕС‚Р°С‚СЊ РІ С„РѕРЅРµ</span></div>
+                  <div><strong>Сворачивать в трей при закрытии окна</strong><span>VPN продолжит работать в фоне</span></div>
                   <button class="sw on" id="swMinTray" type="button" role="switch" aria-checked="true"></button>
                 </div>
                 <div class="set-row">
-                  <div><strong>РЎРёСЃС‚РµРјРЅС‹Рµ СѓРІРµРґРѕРјР»РµРЅРёСЏ</strong><span>РћРїРѕРІРµС‰РµРЅРёСЏ Рѕ СЃРјРµРЅРµ СЃРµС‚Рё, Kill Switch Рё РѕРєРѕРЅС‡Р°РЅРёРё РїРѕРґРїРёСЃРєРё</span></div>
+                  <div><strong>Системные уведомления</strong><span>Оповещения о смене сети, Kill Switch и окончании подписки</span></div>
                   <button class="sw on" id="swNotify" type="button" role="switch" aria-checked="true"></button>
                 </div>
                 <div class="set-row">
-                  <div><strong>Kill Switch (С‚РѕР»СЊРєРѕ РІ TUN-СЂРµР¶РёРјРµ)</strong><span>Р‘Р»РѕРєРёСЂСѓРµС‚ СѓС‚РµС‡РєСѓ СЂРµР°Р»СЊРЅРѕРіРѕ IP РїСЂРё РІРЅРµР·Р°РїРЅРѕРј РѕР±СЂС‹РІРµ С‚СѓРЅРЅРµР»СЏ</span></div>
+                  <div><strong>Kill Switch (только в TUN-режиме)</strong><span>Блокирует утечку реального IP при внезапном обрыве туннеля</span></div>
                   <button class="sw" id="swKillSwitch" type="button" role="switch" aria-checked="false"></button>
                 </div>
                 <div class="set-row">
                   <div>
-                    <strong id="updRowTitle">РћР±РЅРѕРІР»РµРЅРёРµ РїСЂРёР»РѕР¶РµРЅРёСЏ</strong>
-                    <span id="updRowSub">РџСЂРѕРІРµСЂРєР° РїРѕРґРїРёСЃРё Ed25519 + SHA-256 В· Р±РµР· СЂСѓС‡РЅРѕР№ РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРєРё</span>
+                    <strong id="updRowTitle">Обновление приложения</strong>
+                    <span id="updRowSub">Проверка подписи Ed25519 + SHA-256 · без ручной переустановки</span>
                   </div>
-                  <button class="icon-btn" id="btnCheckUpdates" type="button"><svg class="ic-xs"><use href="#ic-refresh"/></svg><span id="btnCheckUpdatesTxt">РџСЂРѕРІРµСЂРёС‚СЊ</span></button>
+                  <button class="icon-btn" id="btnCheckUpdates" type="button"><svg class="ic-xs"><use href="#ic-refresh"/></svg><span id="btnCheckUpdatesTxt">Проверить</span></button>
                 </div>
               </div>
 
               <!-- 1-CLICK DIAGNOSTICS (4 VISUAL STATUS PILLS) -->
               <div class="panel-card">
                 <div class="pc-head">
-                  <h3>Р”РёР°РіРЅРѕСЃС‚РёРєР° СЃРІСЏР·Рё РІ 1 РєР»РёРє</h3>
+                  <h3>Диагностика связи в 1 клик</h3>
                   <div class="btn-row">
-                    <button class="icon-btn" id="btnElevAdmin" type="button" hidden>РџСЂР°РІР° TUN</button>
-                    <button class="btn-chip-accent" id="btnFullDiag" type="button">РџСЂРѕРІРµСЂРёС‚СЊ СЃРµС‚СЊ</button>
-                    <button class="icon-btn" id="btnExportSupport" type="button">РћС‚С‡С‘С‚ РґР»СЏ РїРѕРґРґРµСЂР¶РєРё</button>
+                    <button class="icon-btn" id="btnElevAdmin" type="button" hidden>Права TUN</button>
+                    <button class="btn-chip-accent" id="btnFullDiag" type="button">Проверить сеть</button>
+                    <button class="icon-btn" id="btnExportSupport" type="button">Отчёт для поддержки</button>
                   </div>
                 </div>
                 <div class="diag-pills" id="diagPills">
-                  <div class="diag-pill"><span>Р’РЅРµС€РЅРёР№ IP</span><strong id="dpIp">РќРµ РїСЂРѕРІРµСЂРµРЅРѕ</strong></div>
-                  <div class="diag-pill"><span>YouTube</span><strong id="dpYt">вЂ”</strong></div>
-                  <div class="diag-pill"><span>Telegram</span><strong id="dpTg">вЂ”</strong></div>
-                  <div class="diag-pill"><span>РђРґР°РїС‚РµСЂ / TUN</span><strong id="dpNet">вЂ”</strong></div>
+                  <div class="diag-pill"><span>Внешний IP</span><strong id="dpIp">Не проверено</strong></div>
+                  <div class="diag-pill"><span>YouTube</span><strong id="dpYt">—</strong></div>
+                  <div class="diag-pill"><span>Telegram</span><strong id="dpTg">—</strong></div>
+                  <div class="diag-pill"><span>Адаптер / TUN</span><strong id="dpNet">—</strong></div>
                 </div>
               </div>
 
@@ -601,14 +601,14 @@
               <div class="panel-card">
                 <div class="pc-head">
                   <div class="btn-row">
-                    <h3>Р–СѓСЂРЅР°Р» СЏРґСЂР° (Xray / TUN)</h3>
-                    <span class="meta-pill">РЎРµРєСЂРµС‚С‹ СЃРєСЂС‹С‚С‹</span>
+                    <h3>Журнал ядра (Xray / TUN)</h3>
+                    <span class="meta-pill">Секреты скрыты</span>
                   </div>
                   <div class="btn-row">
-                    <button class="mt-btn active" data-logf="all" type="button">Р’СЃРµ</button>
-                    <button class="mt-btn" data-logf="err" type="button">РћС€РёР±РєРё</button>
-                    <button class="icon-btn" id="btnClearLogs" type="button">РћС‡РёСЃС‚РёС‚СЊ</button>
-                    <button class="icon-btn" id="btnCopyLogs" type="button">РљРѕРїРёСЂРѕРІР°С‚СЊ</button>
+                    <button class="mt-btn active" data-logf="all" type="button">Все</button>
+                    <button class="mt-btn" data-logf="err" type="button">Ошибки</button>
+                    <button class="icon-btn" id="btnClearLogs" type="button">Очистить</button>
+                    <button class="icon-btn" id="btnCopyLogs" type="button">Копировать</button>
                   </div>
                 </div>
                 <div class="log-box" id="logBox"></div>

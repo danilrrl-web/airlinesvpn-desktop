@@ -1,7 +1,7 @@
 {
   "name": "airlinesvpn-desktop",
   "productName": "AirlinesVPN",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "AirlinesVPN для Windows — быстрый VPN с поддержкой TUN-режима, VLESS Reality, XHTTP LTE и Hysteria2",
   "main": "main.js",
   "author": "AirlinesVPN",
